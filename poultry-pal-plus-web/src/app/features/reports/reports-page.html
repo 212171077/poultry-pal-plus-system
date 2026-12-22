@@ -87,11 +87,11 @@
         </mat-form-field>
       }
       <div class="buttons">
-        <a mat-flat-button routerLink="/reports/weekly">
+        <a mat-stroked-button routerLink="/reports/weekly">
           <mat-icon>calendar_month</mat-icon> Weekly reports
         </a>
         <button
-          mat-flat-button
+          mat-stroked-button
           type="button"
           [disabled]="busy() || !connectivity.online()"
           (click)="downloadPdf('report')"
