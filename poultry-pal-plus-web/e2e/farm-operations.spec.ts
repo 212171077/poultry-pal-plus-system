@@ -109,6 +109,28 @@ test('losses and eggs recorded from a coop card update the flock', async ({ page
     .toMatchObject({ numberOfDeaths: 30 });
 });
 
+test('heat stress is selectable and syncs as a mortality reason', async ({ page }) => {
+  const reason = 'Heat Wave / Heat Stress';
+  await page.goto('/mortality?action=new&coop=coop-1');
+
+  const loss = page.getByRole('dialog', { name: 'Record mortality' });
+  await loss.getByLabel('Number of deaths').fill('3');
+  await loss.getByLabel('Reason').fill('heat stress');
+  await page.getByRole('option', { name: reason, exact: true }).click();
+  await expect(loss.getByLabel('Reason')).toHaveValue(reason);
+  await loss.getByRole('button', { name: 'Save record' }).click();
+
+  await expect(loss).toBeHidden();
+  await expect(page.getByTestId('mortality-row').filter({ hasText: reason })).toHaveCount(1);
+  await expect
+    .poll(async () =>
+      (await mockRecords<{ reason: string; numberOfDeaths: number }>(page, 'MORTALITY')).find(
+        (record) => record.reason === reason,
+      ),
+    )
+    .toMatchObject({ reason, numberOfDeaths: 3 });
+});
+
 test('moves a flock to a new coop and starts a new batch', async ({ page }, testInfo) => {
   test.slow();
   const grower = `Grower ${testInfo.project.name} ${Date.now()}`;

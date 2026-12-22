@@ -4,6 +4,7 @@ export const MORTALITY_REASONS: readonly string[] = [
   'Diseases',
   'Poor Nutrition',
   'Environmental Stress',
+  'Heat Wave / Heat Stress',
   'Parasites',
   'Poor Hygiene & Sanitation',
   'Genetic Factors',
