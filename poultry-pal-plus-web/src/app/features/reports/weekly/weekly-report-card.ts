@@ -5,11 +5,13 @@ import {
   afterRenderEffect,
   computed,
   input,
+  inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { ThemeService } from '../../../core/theme/theme.service';
 import { downloadBlob, fileSafe } from '../../../shared/export/table-export';
 import { formatMoney } from '../../../shared/format/money';
 import {
@@ -42,6 +44,7 @@ export interface WeeklyCardModel {
 })
 export class WeeklyReportCard {
   readonly model = input.required<WeeklyCardModel>();
+  private readonly theme = inject(ThemeService);
   private readonly svg = viewChild<ElementRef<SVGSVGElement>>('reportSvg');
   private readonly png = signal<File | null>(null);
   protected readonly ready = computed(() => this.png() !== null);
@@ -100,6 +103,8 @@ export class WeeklyReportCard {
     let generation = 0;
     afterRenderEffect(() => {
       const model = this.model();
+      this.theme.preference();
+      this.theme.isDark();
       const svg = this.svg()?.nativeElement;
       if (!svg) return;
       const request = ++generation;
@@ -167,19 +172,16 @@ export class WeeklyReportCard {
 /** Resolve the inherited palette into the cloned SVG before drawing it off-document. */
 export async function svgToPng(svg: SVGSVGElement, filename: string): Promise<File> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
-  const palette = getComputedStyle(svg);
   const [width, height] = [svg.viewBox.baseVal.width, svg.viewBox.baseVal.height];
   clone.setAttribute('width', String(width));
   clone.setAttribute('height', String(height));
-  for (const element of [clone, ...Array.from(clone.querySelectorAll('*'))]) {
-    for (const attribute of Array.from(element.attributes)) {
-      if (attribute.value.includes('var(')) {
-        element.setAttribute(
-          attribute.name,
-          attribute.value.replace(/var\((--[\w-]+)\)/g, (_, token: string) =>
-            palette.getPropertyValue(token).trim(),
-          ),
-        );
+  const sourceElements = [svg, ...Array.from(svg.querySelectorAll('*'))];
+  const cloneElements = [clone, ...Array.from(clone.querySelectorAll('*'))];
+  // Computed fill/stroke resolves nested variables and color-scheme on the live SVG.
+  for (const [index, element] of cloneElements.entries()) {
+    for (const name of ['fill', 'stroke']) {
+      if (element.getAttribute(name)?.includes('var(')) {
+        element.setAttribute(name, getComputedStyle(sourceElements[index]).getPropertyValue(name));
       }
     }
   }

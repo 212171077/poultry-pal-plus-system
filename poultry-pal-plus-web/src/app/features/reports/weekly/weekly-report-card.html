@@ -21,13 +21,13 @@
     <path
       d="M648 87 C628 87 621 70 624 56 C628 38 639 25 649 25 C660 25 672 39 676 56 C680 72 670 87 648 87Z"
       fill="none"
-      stroke="var(--pp-report-white)"
+      stroke="var(--pp-report-on-brand)"
       stroke-width="4"
     />
     <text
       x="34"
       y="45"
-      fill="var(--pp-report-white)"
+      fill="var(--pp-report-on-brand)"
       font-weight="700"
       font-size="17"
       letter-spacing="2"
@@ -37,20 +37,20 @@
     <text
       x="34"
       y="91"
-      fill="var(--pp-report-white)"
+      fill="var(--pp-report-on-brand)"
       font-weight="700"
       [attr.font-size]="fitted(model().report.farmName, 31, 34)"
     >
       {{ model().report.farmName }}
     </text>
-    <text x="34" y="132" fill="var(--pp-report-white)" font-size="25" font-weight="700">
+    <text x="34" y="132" fill="var(--pp-report-on-brand)" font-size="25" font-weight="700">
       Weekly farm summary
     </text>
-    <text x="34" y="166" fill="var(--pp-report-white)" font-size="20">{{ period() }}</text>
+    <text x="34" y="166" fill="var(--pp-report-on-brand)" font-size="20">{{ period() }}</text>
     <text
       x="34"
       y="205"
-      fill="var(--pp-report-white)"
+      fill="var(--pp-report-on-brand)"
       font-weight="700"
       [attr.font-size]="fitted(typeName() + ' · ' + model().scope, 17, 62)"
     >
@@ -71,7 +71,7 @@
       </text>
     }
     <g [attr.transform]="'translate(0 ' + scopeHeight() + ')'">
-      <rect x="24" y="248" width="672" height="147" rx="20" fill="var(--pp-report-white)" />
+      <rect x="24" y="248" width="672" height="147" rx="20" fill="var(--pp-report-surface)" />
       <text
         x="48"
         y="286"
@@ -98,7 +98,7 @@
         [attr.width]="model().type === 'ALL' ? 328 : 672"
         height="124"
         rx="18"
-        fill="var(--pp-report-white)"
+        fill="var(--pp-report-surface)"
       />
       @if (model().type !== 'BROILER') {
         <text x="47" y="447" fill="var(--pp-report-muted)" font-size="17" font-weight="700">
@@ -116,7 +116,7 @@
         </text>
       }
       @if (model().type === 'ALL') {
-        <rect x="368" y="411" width="328" height="124" rx="18" fill="var(--pp-report-white)" />
+        <rect x="368" y="411" width="328" height="124" rx="18" fill="var(--pp-report-surface)" />
         <text x="392" y="447" fill="var(--pp-report-muted)" font-size="17" font-weight="700">
           CHICKENS SOLD
         </text>
@@ -152,7 +152,7 @@
         {{ money(totals().pendingPayments) }}
       </text>
 
-      <rect x="24" y="691" width="672" height="92" rx="18" fill="var(--pp-report-white)" />
+      <rect x="24" y="691" width="672" height="92" rx="18" fill="var(--pp-report-surface)" />
       <text x="47" y="724" fill="var(--pp-report-muted)" font-size="17" font-weight="700">
         PAYMENT COLLECTION
       </text>
@@ -177,7 +177,7 @@
       />
 
       @if (model().type === 'ALL') {
-        <rect x="24" y="796" width="672" height="78" rx="16" fill="var(--pp-report-white)" />
+        <rect x="24" y="796" width="672" height="78" rx="16" fill="var(--pp-report-surface)" />
         <text x="47" y="824" fill="var(--pp-report-muted)" font-size="14" font-weight="700">
           LAYER SALES
         </text>

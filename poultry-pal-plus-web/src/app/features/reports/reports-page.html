@@ -1,10 +1,6 @@
 <div class="pp-page">
   <app-page-header heading="Reports" [subtitle]="period()" />
 
-  <a mat-flat-button routerLink="/reports/weekly"
-    ><mat-icon>calendar_month</mat-icon> Weekly reports</a
-  >
-
   <app-range-filter class="range" [(value)]="rangeKey" label="Report period" />
 
   @if (!loading()) {
@@ -75,10 +71,10 @@
     </section>
 
     <section class="pp-surface-card panel" aria-labelledby="share-title">
-      <h2 id="share-title" class="panel-title">PDF and email</h2>
+      <h2 id="share-title" class="panel-title">Reports and sharing</h2>
       <p class="hint">
-        The farm report and each coop's schedule are made by the server. Emails are saved on this
-        device and sent when you are online.
+        Download PDFs, email farm reports and schedules, or share a weekly sales summary via
+        WhatsApp. Emails are saved on this device and sent when you are online.
       </p>
       @if (coopOptions().length > 0) {
         <mat-form-field class="coop-select">
@@ -91,8 +87,11 @@
         </mat-form-field>
       }
       <div class="buttons">
+        <a mat-stroked-button routerLink="/reports/weekly">
+          <mat-icon>calendar_month</mat-icon> Weekly reports
+        </a>
         <button
-          mat-flat-button
+          mat-stroked-button
           type="button"
           [disabled]="busy() || !connectivity.online()"
           (click)="downloadPdf('report')"
