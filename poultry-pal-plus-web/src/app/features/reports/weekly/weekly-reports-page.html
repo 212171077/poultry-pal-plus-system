@@ -30,7 +30,7 @@
               Reports include only coops assigned to you.
             }
           </p>
-          <mat-form-field appearance="outline">
+          <mat-form-field>
             <mat-label>Report week</mat-label>
             <mat-select
               [disabled]="busy()"
@@ -50,7 +50,6 @@
           </mat-form-field>
           <app-date-field
             label="Week date"
-            appearance="outline"
             [value]="week()"
             [max]="current"
             (valueChange)="selectDate($event)"
@@ -62,7 +61,7 @@
           }
 
           @if (types().length) {
-            <mat-form-field appearance="outline">
+            <mat-form-field>
               <mat-label>Chicken type</mat-label>
               <mat-select
                 [disabled]="busy()"
@@ -74,20 +73,23 @@
                 }
               </mat-select>
             </mat-form-field>
-            <mat-form-field appearance="outline">
+            <mat-form-field>
               <mat-label>Coops</mat-label>
               <mat-select
                 [disabled]="busy()"
                 multiple
-                [value]="chosen()"
+                [value]="coopSelection()"
                 (selectionChange)="selectCoops($event.value)"
               >
+                <mat-select-trigger>{{ coopSummary() }}</mat-select-trigger>
+                @if (coopOptions().length) {
+                  <mat-option [value]="allCoopsKey">{{ allCoopsLabel() }}</mat-option>
+                }
                 @for (row of coopOptions(); track key(row)) {
                   <mat-option [value]="key(row)">{{ row.coopName }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
-            <button mat-button type="button" (click)="selectAllCoops()">Select all coops</button>
           }
 
           <button
@@ -126,11 +128,15 @@
         <div class="pp-surface-card empty">
           <mat-icon>calendar_month</mat-icon>
           <h2>No report for this selection</h2>
-          <p>No saved report is available for this week. Use filters to choose another week.</p>
-          @if (connection.online()) {
-            <button mat-flat-button type="button" (click)="refresh()">
-              <mat-icon>refresh</mat-icon> Generate report
-            </button>
+          @if (coopOptions().length && !chosen().length) {
+            <p>Select at least one coop in Filters to generate a report.</p>
+          } @else {
+            <p>No saved report is available for this week. Use filters to choose another week.</p>
+            @if (connection.online()) {
+              <button mat-flat-button type="button" (click)="refresh()">
+                <mat-icon>refresh</mat-icon> Generate report
+              </button>
+            }
           }
         </div>
       }

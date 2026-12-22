@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatFormFieldAppearance, MatFormFieldModule } from '@angular/material/form-field';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 /** Parses an ISO `YYYY-MM-DD` string as a local date; null when empty or invalid. */
@@ -23,7 +23,7 @@ export function toIsoDate(date: Date): string {
   imports: [MatFormFieldModule, MatInputModule, MatDatepickerModule],
   providers: [provideNativeDateAdapter()],
   template: `
-    <mat-form-field class="field" [appearance]="appearance()">
+    <mat-form-field class="field">
       <mat-label>{{ label() }}</mat-label>
       <input
         matInput
@@ -53,7 +53,6 @@ export function toIsoDate(date: Date): string {
 })
 export class DateField {
   readonly label = input.required<string>();
-  readonly appearance = input<MatFormFieldAppearance>('fill');
   readonly hint = input<string>();
   readonly min = input<string>();
   readonly max = input<string>();

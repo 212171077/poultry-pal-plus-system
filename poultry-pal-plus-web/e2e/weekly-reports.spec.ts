@@ -78,6 +78,8 @@ test('owner can view all coops, filter by type, download the actual card and ope
   );
   const dateInput = page.getByRole('textbox', { name: 'Week date' });
   await expect(dateInput).toBeVisible();
+  await expect(page.locator('#weekly-filters .mat-form-field-appearance-fill')).toHaveCount(4);
+  await expect(page.getByRole('combobox', { name: 'Coops' })).toContainText('All coops');
   const bounds = await dateInput.boundingBox();
   expect(
     bounds && bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize()!.width,
@@ -148,7 +150,44 @@ test('worker sees assigned coops only, combines layers and shares the PNG', asyn
   await page.keyboard.press('Escape');
   await expect(card).toContainText('Layer House A');
   await expect(page.getByTestId('weekly-coop-row')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Select all coops' }).click();
+  const coopSelect = page.getByRole('combobox', { name: 'Coops' });
+  await expect(coopSelect).toContainText('Layer House A');
+  await coopSelect.click();
+  await page.getByRole('option', { name: 'All assigned coops', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'Layer House A' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('option', { name: 'Layer House B' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await expect(coopSelect).toContainText('All assigned coops');
+  await expect(page.getByTestId('weekly-coop-row')).toHaveCount(2);
+
+  await coopSelect.click();
+  await page.getByRole('option', { name: 'All assigned coops', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'Layer House A' })).toHaveAttribute(
+    'aria-selected',
+    'false',
+  );
+  await expect(page.getByRole('option', { name: 'Layer House B' })).toHaveAttribute(
+    'aria-selected',
+    'false',
+  );
+  await expect(card).toHaveCount(0);
+  await page.getByRole('option', { name: 'All assigned coops', exact: true }).click();
+  await expect(page.getByRole('option', { name: 'Layer House A' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('option', { name: 'Layer House B' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.screenshot({ path: testInfo.outputPath('coop-dropdown.png') });
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('weekly-coop-row')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Share via WhatsApp' })).toBeEnabled();
   await page.getByRole('button', { name: 'Share via WhatsApp' }).click();

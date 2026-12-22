@@ -107,6 +107,22 @@ export default class WeeklyReportsPage {
       ? available
       : available.filter((id) => this.selected()?.includes(id));
   });
+  // The bulk option belongs to the UI only, never to the actual coop IDs.
+  protected readonly allCoopsKey = '__all_coops__';
+  protected readonly allCoopsLabel = computed(() =>
+    this.owner() ? 'All coops' : 'All assigned coops',
+  );
+  private readonly allCoopsSelected = computed(
+    () => this.coopOptions().length > 0 && this.chosen().length === this.coopOptions().length,
+  );
+  protected readonly coopSelection = computed(() =>
+    this.allCoopsSelected() ? [this.allCoopsKey, ...this.chosen()] : this.chosen(),
+  );
+  protected readonly coopSummary = computed(() => {
+    const rows = this.rows();
+    if (this.allCoopsSelected()) return this.allCoopsLabel();
+    return rows.length === 1 ? rows[0].coopName : `${rows.length} coops selected`;
+  });
   protected readonly rows = computed(() =>
     this.coopOptions().filter((row) => this.chosen().includes(this.key(row))),
   );
@@ -175,12 +191,20 @@ export default class WeeklyReportsPage {
     this.selected.set(null);
   }
 
-  protected selectAllCoops(): void {
-    this.selected.set(null);
-  }
-
   protected selectCoops(keys: readonly string[]): void {
-    this.selected.set(keys);
+    const chosen = this.coopOptions()
+      .map((row) => this.key(row))
+      .filter((id) => keys.includes(id));
+    const allOptionSelected = keys.includes(this.allCoopsKey);
+    // Toggling the bulk option selects/clears all. Toggling one coop while all
+    // are selected removes that coop and the UI-only bulk option.
+    if (!this.allCoopsSelected() && allOptionSelected) {
+      this.selected.set(null);
+    } else if (this.allCoopsSelected() && !allOptionSelected) {
+      this.selected.set([]);
+    } else {
+      this.selected.set(chosen.length === this.coopOptions().length ? null : chosen);
+    }
   }
 
   protected async load(more = false): Promise<void> {
