@@ -4,74 +4,104 @@
 
   <div class="weekly-layout">
     <section class="pp-surface-card controls" aria-labelledby="weekly-filter">
-      <h2 id="weekly-filter">Choose your report</h2>
-      <p class="hint">
-        @if (owner()) {
-          View all farm sales or filter by poultry type and coop.
-        } @else {
-          Reports include only coops assigned to you.
-        }
-      </p>
-      <mat-form-field appearance="outline">
-        <mat-label>Report week</mat-label>
-        <mat-select [value]="week()" (selectionChange)="selectWeek($event.value)">
-          <mat-option [value]="current">This week</mat-option>
-          @if (customWeek()) {
-            <mat-option [value]="week()">{{ period() }}</mat-option>
-          }
-          @for (item of history(); track item.weekStart) {
-            @if (item.weekStart !== current) {
-              <mat-option [value]="item.weekStart">{{ item.label }}</mat-option>
-            }
-          }
-        </mat-select>
-      </mat-form-field>
-      <label class="date-label" for="historical-week">Or select a date in a previous week</label>
-      <input
-        id="historical-week"
-        type="date"
-        [max]="current"
-        [value]="week()"
-        #selectedDate
-        (change)="selectDate(selectedDate.value)"
-      />
-      <p class="period" data-testid="weekly-period">{{ period() }}</p>
-      @if (hasMore()) {
-        <button mat-button type="button" [disabled]="busy()" (click)="load(true)">
-          Load older reports
+      <div class="report-toolbar">
+        <div>
+          <h2 id="weekly-filter">{{ week() === current ? 'This week' : 'Selected week' }}</h2>
+          <p class="period" data-testid="weekly-period">{{ period() }}</p>
+        </div>
+        <button
+          mat-stroked-button
+          type="button"
+          [attr.aria-expanded]="filtersOpen()"
+          aria-controls="weekly-filters"
+          (click)="toggleFilters()"
+          [disabled]="!loaded()"
+        >
+          <mat-icon>{{ filtersOpen() ? 'expand_less' : 'tune' }}</mat-icon>
+          {{ filtersOpen() ? 'Hide filters' : 'Filters' }}
         </button>
-      }
-
-      @if (types().length) {
-        <mat-form-field appearance="outline">
-          <mat-label>Chicken type</mat-label>
-          <mat-select [value]="effectiveType()" (selectionChange)="selectType($event.value)">
-            @for (type of types(); track type) {
-              <mat-option [value]="type">{{ label(type) }}</mat-option>
+      </div>
+      @if (filtersOpen()) {
+        <div id="weekly-filters" class="filter-grid">
+          <p class="hint">
+            @if (owner()) {
+              View all farm sales or filter by poultry type and coop.
+            } @else {
+              Reports include only coops assigned to you.
             }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Coops</mat-label>
-          <mat-select multiple [value]="chosen()" (selectionChange)="selectCoops($event.value)">
-            @for (row of coopOptions(); track key(row)) {
-              <mat-option [value]="key(row)">{{ row.coopName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <button mat-button type="button" (click)="selectAllCoops()">Select all coops</button>
-      }
+          </p>
+          <mat-form-field appearance="outline">
+            <mat-label>Report week</mat-label>
+            <mat-select
+              [disabled]="busy()"
+              [value]="week()"
+              (selectionChange)="selectWeek($event.value)"
+            >
+              <mat-option [value]="current">This week</mat-option>
+              @if (customWeek()) {
+                <mat-option [value]="week()">{{ period() }}</mat-option>
+              }
+              @for (item of history(); track item.weekStart) {
+                @if (item.weekStart !== current) {
+                  <mat-option [value]="item.weekStart">{{ item.label }}</mat-option>
+                }
+              }
+            </mat-select>
+          </mat-form-field>
+          <app-date-field
+            label="Week date"
+            appearance="outline"
+            [value]="week()"
+            [max]="current"
+            (valueChange)="selectDate($event)"
+          />
+          @if (hasMore()) {
+            <button mat-button type="button" [disabled]="busy()" (click)="load(true)">
+              Load older reports
+            </button>
+          }
 
-      <button
-        mat-stroked-button
-        type="button"
-        (click)="refresh()"
-        [disabled]="busy() || !connection.online()"
-      >
-        <mat-icon>refresh</mat-icon> Generate / refresh report
-      </button>
-      @if (busy()) {
-        <p role="status">Loading weekly reports…</p>
+          @if (types().length) {
+            <mat-form-field appearance="outline">
+              <mat-label>Chicken type</mat-label>
+              <mat-select
+                [disabled]="busy()"
+                [value]="effectiveType()"
+                (selectionChange)="selectType($event.value)"
+              >
+                @for (type of types(); track type) {
+                  <mat-option [value]="type">{{ label(type) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Coops</mat-label>
+              <mat-select
+                [disabled]="busy()"
+                multiple
+                [value]="chosen()"
+                (selectionChange)="selectCoops($event.value)"
+              >
+                @for (row of coopOptions(); track key(row)) {
+                  <mat-option [value]="key(row)">{{ row.coopName }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button mat-button type="button" (click)="selectAllCoops()">Select all coops</button>
+          }
+
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="refresh()"
+            [disabled]="busy() || !connection.online()"
+          >
+            <mat-icon>refresh</mat-icon> Generate / refresh report
+          </button>
+        </div>
+      }
+      @if (busy() || !loaded()) {
+        <p role="status">Preparing weekly report…</p>
       }
       @if (error()) {
         <p class="notice error" role="alert">{{ error() }}</p>
@@ -90,19 +120,24 @@
     </section>
 
     <section class="preview" aria-label="Weekly report preview">
-      @if (card(); as card) {
+      @if (loaded() && card(); as card) {
         <app-weekly-report-card [model]="card" />
       } @else if (loaded() && !busy()) {
         <div class="pp-surface-card empty">
           <mat-icon>calendar_month</mat-icon>
           <h2>No report for this selection</h2>
-          <p>Select a saved week and coop, or generate a report while online.</p>
+          <p>No saved report is available for this week. Use filters to choose another week.</p>
+          @if (connection.online()) {
+            <button mat-flat-button type="button" (click)="refresh()">
+              <mat-icon>refresh</mat-icon> Generate report
+            </button>
+          }
         </div>
       }
     </section>
   </div>
 
-  @if (rows().length) {
+  @if (loaded() && rows().length) {
     <section class="pp-surface-card breakdown" aria-labelledby="breakdown-title">
       <h2 id="breakdown-title">Sales by coop</h2>
       <div class="breakdown-grid">

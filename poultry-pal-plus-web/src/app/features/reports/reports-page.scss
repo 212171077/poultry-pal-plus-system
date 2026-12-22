@@ -106,7 +106,8 @@ thead th {
   align-items: stretch;
   gap: var(--pp-space-sm);
 
-  button {
+  button,
+  a {
     flex: 1 1 auto;
     min-height: 48px;
     white-space: nowrap;
@@ -116,7 +117,8 @@ thead th {
   @media (max-width: 599.98px) {
     flex-direction: column;
 
-    button {
+    button,
+    a {
       flex: none;
       width: 100%;
     }

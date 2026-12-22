@@ -92,18 +92,19 @@
 
 // Theme-independent tokens.
 @mixin static {
-  // Fixed light report palette: shareable cards remain legible in WhatsApp in every device theme.
-  --pp-report-bg: #f4ede5;
-  --pp-report-brand: #6b4320;
-  --pp-report-decoration: #d9a766;
-  --pp-report-white: #ffffff;
-  --pp-report-ink: #2e241b;
-  --pp-report-muted: #60544a;
-  --pp-report-paid: #166534;
-  --pp-report-paid-bg: #dcfce7;
-  --pp-report-pending: #92400e;
-  --pp-report-pending-bg: #fef3c7;
-  --pp-report-line: #d9cbbd;
+  // Use the active Material theme for both the SVG preview and its exported PNG.
+  --pp-report-bg: var(--mat-sys-surface-container);
+  --pp-report-brand: var(--mat-sys-primary);
+  --pp-report-on-brand: var(--mat-sys-on-primary);
+  --pp-report-decoration: var(--mat-sys-primary-container);
+  --pp-report-surface: var(--mat-sys-surface-container-lowest);
+  --pp-report-ink: var(--mat-sys-on-surface);
+  --pp-report-muted: var(--mat-sys-on-surface-variant);
+  --pp-report-paid: var(--pp-success);
+  --pp-report-paid-bg: var(--pp-success-container);
+  --pp-report-pending: var(--pp-warning);
+  --pp-report-pending-bg: var(--pp-warning-container);
+  --pp-report-line: var(--mat-sys-outline-variant);
   --pp-space-xs: 4px;
   --pp-space-sm: 8px;
   --pp-space-md: 16px;

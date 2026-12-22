@@ -6,7 +6,10 @@ mobile contracts. Flutter can consume the new endpoints when the owner lifts the
 
 ## Workflow
 
-Open **Dashboard → Weekly reports** or **Reports → Weekly reports** in the web PWA.
+Open **Reports → Reports and sharing → Weekly reports** in the web PWA. The current
+SAST week is generated/refreshed on entry while online; offline, a saved current-week
+report is shown if available. Expand Filters to choose older weeks, chicken types and
+coops. Both the preview and exported PNG use the selected app theme.
 The farm owner sees all coops and may filter by Layers, Broilers and individual coops.
 A worker (including a non-owner manager) only sees coops currently assigned to their
 account, and combines selected coops of one chicken type at a time. Both can download

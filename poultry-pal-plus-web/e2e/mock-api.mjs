@@ -437,6 +437,12 @@ function seedWeeklyReports(tenant, isWorker) {
     };
   };
   tenant.weeklyReports = [report(now, 1), report(new Date(now.valueOf() - 7 * 86400000), 2)];
+  // This week's snapshot does not exist until the first refresh.
+  tenant.weeklyReportDraft = {
+    ...report(new Date(now.valueOf() + 7 * 86400000), 1),
+    generatedAt: new Date().toISOString(),
+    provisional: true,
+  };
 }
 
 function scopedWeeklyReport(tenant, report) {
@@ -514,7 +520,11 @@ export async function handleMockApi(req, res) {
     });
   } else if (path.startsWith('/api/v1/farm/weekly-reports/') && req.method === 'POST') {
     const week = path.split('/')[5];
-    const report = (tenant.weeklyReports ?? []).find((item) => item.weekStart === week);
+    let report = (tenant.weeklyReports ?? []).find((item) => item.weekStart === week);
+    if (!report && tenant.weeklyReportDraft?.weekStart === week) {
+      report = tenant.weeklyReportDraft;
+      tenant.weeklyReports = [report, ...tenant.weeklyReports];
+    }
     if (!report) {
       fail(res, 404, 'NOT_FOUND', 'No fixture for this week');
       return true;

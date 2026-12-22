@@ -22,6 +22,7 @@ import {
   weekLabel,
 } from '../../../data/models/weekly-report';
 import { formatMoney } from '../../../shared/format/money';
+import { DateField } from '../../../shared/ui/date-field/date-field';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { WeeklyCardModel, WeeklyReportCard } from './weekly-report-card';
 
@@ -34,6 +35,7 @@ import { WeeklyCardModel, WeeklyReportCard } from './weekly-report-card';
     MatFormFieldModule,
     MatSelectModule,
     PageHeader,
+    DateField,
     WeeklyReportCard,
   ],
   templateUrl: './weekly-reports-page.html',
@@ -54,6 +56,7 @@ export default class WeeklyReportsPage {
   protected readonly type = signal<ReportType>('ALL');
   protected readonly selected = signal<readonly string[] | null>(null);
   protected readonly busy = signal(false);
+  protected readonly filtersOpen = signal(false);
   protected readonly error = signal('');
   protected readonly cached = signal(false);
   protected readonly hasMore = signal(false);
@@ -134,7 +137,19 @@ export default class WeeklyReportsPage {
   });
 
   constructor() {
-    void this.load();
+    void this.initialize();
+  }
+
+  private async initialize(): Promise<void> {
+    await this.load();
+    if (this.connection.online() && !this.error()) {
+      await this.refresh();
+    }
+    this.loaded.set(true);
+  }
+
+  protected toggleFilters(): void {
+    this.filtersOpen.update((open) => !open);
   }
 
   protected key(row: WeeklyCoopTotals): string {
@@ -181,15 +196,11 @@ export default class WeeklyReportsPage {
       this.cached.set(history.cached);
       this.hasMore.set(history.hasMore);
       this.merge(history.reports, more);
-      if (!this.report() && !more && this.reports().length) {
-        this.selectWeek(this.reports()[0].weekStart);
-      }
     } catch (error) {
       this.error.set(ApiError.from(error).message);
       if (!more) this.reports.set([]);
     } finally {
       this.busy.set(false);
-      this.loaded.set(true);
     }
   }
 
@@ -198,14 +209,14 @@ export default class WeeklyReportsPage {
     if (!user || this.busy() || !this.connection.online()) return;
     this.busy.set(true);
     this.error.set('');
+    const week = this.week();
     try {
       // Attempt to include the worker's pending sales before requesting the server snapshot.
       await this.sync.syncNow();
-      const report = await this.repository.refresh(user, this.week());
+      const report = await this.repository.refresh(user, week);
       if (this.auth.user()?.id !== user.id) return;
       this.merge([report], true);
       this.cached.set(false);
-      this.selected.set(null);
     } catch (error) {
       this.error.set(ApiError.from(error).message);
     } finally {
