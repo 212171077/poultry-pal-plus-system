@@ -23,6 +23,7 @@ import co.za.hlaluko.dynamics.poultry.pal.repository.RefreshTokenRepository;
 import co.za.hlaluko.dynamics.poultry.pal.repository.SyncOperationLogRepository;
 import co.za.hlaluko.dynamics.poultry.pal.repository.UserSettingsRepository;
 import co.za.hlaluko.dynamics.poultry.pal.repository.UserRepository;
+import co.za.hlaluko.dynamics.poultry.pal.repository.WeeklyFarmReportRepository;
 import co.za.hlaluko.dynamics.poultry.pal.security.services.UserDetailsImpl;
 import co.za.hlaluko.dynamics.poultry.pal.utils.FarmAddresses;
 import java.util.Comparator;
@@ -58,6 +59,7 @@ public class AdminFarmService {
   private final BirdMovementRepository birdMovements;
   private final BirdPlacementRepository birdPlacements;
   private final IncubationBatchRepository incubationBatches;
+  private final WeeklyFarmReportRepository weeklyReports;
 
   public AdminFarmPage list(UserDetailsImpl actor, String search, Integer page, Integer size) {
     requireAdmin(actor);
@@ -111,6 +113,7 @@ public class AdminFarmService {
     }
     refreshTokens.deleteByUserIdIn(users.stream().map(User::getId).toList());
     coopArchives.deleteByFarmId(farmId);
+    weeklyReports.deleteByFarmId(farmId);
     syncOperations.deleteByFarmId(farmId);
     userSettings.deleteByFarmId(farmId);
     equipment.deleteByFarmId(farmId);

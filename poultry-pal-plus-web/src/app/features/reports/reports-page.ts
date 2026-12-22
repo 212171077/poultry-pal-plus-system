@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { MatSelectModule } from '@angular/material/select';
 import { Toast } from '../../shared/ui/toast/toast.service';
 import { format } from 'date-fns';
@@ -40,6 +41,7 @@ const EMPTY: FarmData = { coops: [], sales: [], mortalities: [], expenses: [], e
   selector: 'app-reports-page',
   imports: [
     PageHeader,
+    RouterLink,
     EmptyState,
     KpiCard,
     RangeFilter,

@@ -22,6 +22,8 @@ class AdminFarmServiceTest {
   private final FarmRepository farms = mock(FarmRepository.class);
   private final UserRepository users = mock(UserRepository.class);
   private final AccountApprovalService approval = mock(AccountApprovalService.class);
+  private final co.za.hlaluko.dynamics.poultry.pal.repository.WeeklyFarmReportRepository weeklyReports =
+      mock(co.za.hlaluko.dynamics.poultry.pal.repository.WeeklyFarmReportRepository.class);
   private final AdminFarmService service = new AdminFarmService(
           farms, users, approval, mock(co.za.hlaluko.dynamics.poultry.pal.repository.RefreshTokenRepository.class),
           mock(co.za.hlaluko.dynamics.poultry.pal.repository.CoopArchiveRepository.class),
@@ -35,7 +37,7 @@ class AdminFarmServiceTest {
           mock(co.za.hlaluko.dynamics.poultry.pal.repository.ProductionReminderRepository.class),
           mock(co.za.hlaluko.dynamics.poultry.pal.repository.BirdMovementRepository.class),
           mock(co.za.hlaluko.dynamics.poultry.pal.repository.BirdPlacementRepository.class),
-          mock(co.za.hlaluko.dynamics.poultry.pal.repository.IncubationBatchRepository.class));
+          mock(co.za.hlaluko.dynamics.poultry.pal.repository.IncubationBatchRepository.class), weeklyReports);
 
   private static UserDetailsImpl actor(String role) {
     UserDetailsImpl user = mock(UserDetailsImpl.class);
@@ -85,6 +87,7 @@ class AdminFarmServiceTest {
     when(users.findByFarmIdIn(List.of("f1"))).thenReturn(List.of(member(true, null)));
     service.deleteFarm(actor("ROLE_ADMIN"), "f1");
     verify(users).deleteByFarmId("f1");
+    verify(weeklyReports).deleteByFarmId("f1");
     verify(farms).delete(farm);
     assertThrows(ApiException.class, () -> service.deleteFarm(actor("ROLE_FARM_MANAGER"), "f1"));
   }

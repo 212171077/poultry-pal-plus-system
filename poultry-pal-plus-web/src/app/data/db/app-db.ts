@@ -17,6 +17,8 @@ import {
   SyncMetaEntry,
 } from '../models/local';
 
+import { WeeklyReportCacheEntry } from '../models/weekly-report';
+
 export const DEFAULT_DB_NAME = 'poultry-pal';
 
 /**
@@ -43,6 +45,7 @@ export class AppDb extends Dexie {
   conflicts!: Table<SyncConflict, string>;
   reportRequests!: Table<ReportRequest, string>;
   productionCache!: Table<ProductionCacheEntry, string>;
+  weeklyReportCache!: Table<WeeklyReportCacheEntry, string>;
 
   constructor(name = DEFAULT_DB_NAME) {
     super(name);
@@ -65,6 +68,9 @@ export class AppDb extends Dexie {
     });
     this.version(3).stores({
       productionCache: 'key',
+    });
+    this.version(4).stores({
+      weeklyReportCache: 'id, scope',
     });
   }
 
