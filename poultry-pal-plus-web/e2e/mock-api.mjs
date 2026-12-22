@@ -210,7 +210,13 @@ function validate(op) {
   return errors;
 }
 
-const BOX_EGGS = { '6 eggs box': 6, '12 eggs box': 12, '18 eggs box': 18, '30 eggs box': 30, '60 eggs box': 60 };
+const BOX_EGGS = {
+  '6 eggs box': 6,
+  '12 eggs box': 12,
+  '18 eggs box': 18,
+  '30 eggs box': 30,
+  '60 eggs box': 60,
+};
 
 /** Server-computed fields, as the backend fills them in. */
 function derive(type, data) {
@@ -361,6 +367,87 @@ function applyOp(tenant, op) {
   return { ...base, status: 'APPLIED', version, serverRecord: data };
 }
 
+// Weekly report fixtures: separate assigned and unassigned coops, two completed weeks.
+function seedWeeklyReports(tenant, isWorker) {
+  tenant.farmName = 'Sunrise Poultry';
+  tenant.user.name = isWorker ? 'Sipho' : 'Thandi';
+  tenant.user.surname = isWorker ? 'Dlamini' : 'Mokoena';
+  tenant.user.farmOwner = !isWorker;
+  tenant.user.roles = isWorker
+    ? ['ROLE_USER', 'ROLE_FARM_WORKER']
+    : ['ROLE_USER', 'ROLE_FARM_MANAGER'];
+  tenant.user.userCoopIds = ['coop-1', 'coop-2', 'coop-4'];
+  const row = (coopId, coopName, coopType, totalSales, paidSales, eggsSold, chickensSold) => ({
+    coopId,
+    coopName,
+    coopType,
+    totalSales,
+    paidSales,
+    pendingPayments: totalSales - paidSales,
+    unknownPayments: 0,
+    eggsSold,
+    chickensSold,
+  });
+  const coops = [
+    row('coop-1', 'Layer House A', 'LAYERS', 4500, 3600, 1620, 0),
+    row('coop-2', 'Layer House B', 'LAYERS', 2850, 2300, 1020, 0),
+    row('coop-3', 'Layer House C', 'LAYERS', 600, 600, 240, 0),
+    row('coop-4', 'Broiler House A', 'BROILER', 1100, 1000, 0, 20),
+  ];
+  for (const coop of coops.slice(1)) {
+    tenant.records.set(`COOP:${coop.coopId}`, {
+      type: 'COOP',
+      id: coop.coopId,
+      coopId: coop.coopId,
+      version: 1,
+      deleted: false,
+      data: {
+        id: coop.coopId,
+        coopName: coop.coopName,
+        coopType: coop.coopType,
+        active: true,
+        growthPhase: 'PRODUCTION_FINISHING_PHASE',
+        numberOfChickens: 300,
+        createdDate: '2026-01-01T00:00:00Z',
+        version: 1,
+      },
+    });
+  }
+  const now = new Date(Date.now() + 2 * 3600000);
+  now.setUTCHours(0, 0, 0, 0);
+  now.setUTCDate(now.getUTCDate() - ((now.getUTCDay() + 6) % 7) - 7);
+  const report = (date, scale) => {
+    const end = new Date(date.valueOf() + 6 * 86400000);
+    return {
+      weekStart: date.toISOString().slice(0, 10),
+      weekEnd: end.toISOString().slice(0, 10),
+      farmName: tenant.farmName,
+      generatedAt: new Date(end.valueOf() + 22 * 3600000 + 5 * 60000).toISOString(),
+      revision: 1,
+      provisional: false,
+      reconstructed: false,
+      coops: coops.map((r) => ({
+        ...r,
+        totalSales: r.totalSales * scale,
+        paidSales: r.paidSales * scale,
+        pendingPayments: r.pendingPayments * scale,
+        eggsSold: r.eggsSold * scale,
+        chickensSold: r.chickensSold * scale,
+      })),
+    };
+  };
+  tenant.weeklyReports = [report(now, 1), report(new Date(now.valueOf() - 7 * 86400000), 2)];
+}
+
+function scopedWeeklyReport(tenant, report) {
+  return {
+    ...report,
+    coops: report.coops.filter(
+      (row) => tenant.user.farmOwner || tenant.user.userCoopIds.includes(row.coopId),
+    ),
+  };
+}
+
 /** Handles `/api/**` and `/__mock/**`. Returns false when the path is not an API path. */
 export async function handleMockApi(req, res) {
   const url = new URL(req.url ?? '/', 'http://localhost');
@@ -368,6 +455,13 @@ export async function handleMockApi(req, res) {
   if (!path.startsWith('/api/') && !path.startsWith('/__mock/')) return false;
   if (path.startsWith('/api/v1/auth/') && req.method === 'POST') {
     await handleAuth(req, res, url, path);
+    return true;
+  }
+
+  if (path === '/__mock/weekly-report-fixture' && req.method === 'POST') {
+    const tenant = cookieTenant(req, url);
+    seedWeeklyReports(tenant, url.searchParams.get('role') === 'worker');
+    send(res, 200, { ok: true });
     return true;
   }
 
@@ -408,6 +502,24 @@ export async function handleMockApi(req, res) {
         userCoopIds: ['coop-1'],
       },
     ]);
+  } else if (req.method === 'GET' && path === '/api/v1/farm/weekly-reports') {
+    const page = Number(url.searchParams.get('page') ?? 0);
+    const size = Number(url.searchParams.get('size') ?? 26);
+    const reports = tenant.weeklyReports ?? [];
+    ok(res, {
+      reports: reports
+        .slice(page * size, (page + 1) * size)
+        .map((report) => scopedWeeklyReport(tenant, report)),
+      hasMore: (page + 1) * size < reports.length,
+    });
+  } else if (path.startsWith('/api/v1/farm/weekly-reports/') && req.method === 'POST') {
+    const week = path.split('/')[5];
+    const report = (tenant.weeklyReports ?? []).find((item) => item.weekStart === week);
+    if (!report) {
+      fail(res, 404, 'NOT_FOUND', 'No fixture for this week');
+      return true;
+    }
+    ok(res, scopedWeeklyReport(tenant, report));
   } else if (path === '/api/v1/farm/addresses' && req.method === 'POST') {
     const body = await readJson(req);
     tenant.addresses.push({ ...body, id: `addr-${tenant.addresses.length + 1}-${Date.now()}` });
