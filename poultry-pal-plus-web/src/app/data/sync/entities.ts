@@ -1,3 +1,4 @@
+import { isLooseEggs } from '../models/record-options';
 import { Table } from 'dexie';
 import { AppDb } from '../db/app-db';
 import {
@@ -87,7 +88,10 @@ export const EGG_ENTITY: EntityDef<LocalEggRecord> = {
   table: (db) => db.eggRecords,
   payloadFields: ['eggSize', 'boxSize', 'numberOfBoxes', 'additionalInfo', 'createdDate'],
   dateFields: [...SYNC_DATE_FIELDS],
-  describe: (r) => `Egg packaging · ${r.numberOfBoxes} × ${r.boxSize}`,
+  describe: (r) =>
+    isLooseEggs(r.boxSize)
+      ? `Egg packaging · ${r.numberOfBoxes} loose eggs`
+      : `Egg packaging · ${r.numberOfBoxes} × ${r.boxSize}`,
 };
 
 export const ENTITIES: Readonly<Record<RecordEntityType, EntityDef>> = {

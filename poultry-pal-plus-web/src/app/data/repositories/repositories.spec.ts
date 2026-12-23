@@ -97,6 +97,27 @@ describe('Repositories (local-first writes)', () => {
     expect(record.totalEggs).toBe(90);
   });
 
+  it('counts loose eggs directly and preserves the packaging sync contract', async () => {
+    const eggs = TestBed.inject(EggRecordRepository);
+    const record = await eggs.create({
+      coopId: 'coop-1',
+      createdDate: '2026-01-10T00:00:00.000Z',
+      eggSize: 'Large',
+      boxSize: 'Loose eggs',
+      numberOfBoxes: 7,
+    });
+    expect(record.totalEggs).toBe(7);
+    const [operation] = await db.outbox.toArray();
+    expect(operation.payload).toEqual(
+      jasmine.objectContaining({
+        boxSize: 'Loose eggs',
+        numberOfBoxes: 7,
+      }),
+    );
+    const edited = await eggs.update(record.id, { numberOfBoxes: 9 });
+    expect(edited.totalEggs).toBe(9);
+  });
+
   it('lists coops by name', async () => {
     const coops = TestBed.inject(CoopRepository);
     expect((await coops.listSorted()).map((coop) => coop.coopName)).toEqual(['Layer House A']);

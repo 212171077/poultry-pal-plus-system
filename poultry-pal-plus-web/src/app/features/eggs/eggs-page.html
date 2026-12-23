@@ -1,5 +1,5 @@
 <div class="pp-page">
-  <app-page-header heading="Egg production" subtitle="Packaged eggs from your layer coops.">
+  <app-page-header heading="Egg production" subtitle="Boxed and loose eggs from your layer coops.">
     <button mat-flat-button type="button" (click)="openForm()">
       <mat-icon>add</mat-icon>
       Log eggs
@@ -85,7 +85,7 @@
           heading="No eggs logged yet"
           [message]="
             hasLayers()
-              ? 'Log packaged eggs each day. The egg count is worked out from the boxes.'
+              ? 'Log boxed or loose eggs each day. The total egg count is calculated automatically.'
               : 'Egg packaging is recorded for layer coops. Your layer coops appear here after the first sync.'
           "
         />

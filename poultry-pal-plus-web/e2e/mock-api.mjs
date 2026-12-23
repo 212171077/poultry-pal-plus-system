@@ -211,6 +211,7 @@ function validate(op) {
 }
 
 const BOX_EGGS = {
+  'loose eggs': 1,
   '6 eggs box': 6,
   '12 eggs box': 12,
   '18 eggs box': 18,

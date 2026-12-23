@@ -1,3 +1,4 @@
+import { isLooseEggs } from '../../data/models/record-options';
 import { format } from 'date-fns';
 import { ExportTable } from '../../shared/export/table-export';
 import { CoopSummary, DateRange, FarmData } from '../analytics/farm-metrics';
@@ -103,7 +104,7 @@ export function reportTables(
     },
     {
       name: 'Egg production',
-      headers: ['Date', 'Coop', 'Egg size', 'Box size', 'Boxes', 'Total eggs'],
+      headers: ['Date', 'Coop', 'Egg size', 'Packaging', 'Boxes', 'Total eggs'],
       rows: data.eggRecords
         .filter((r) => inRange(r.createdDate, range))
         .sort((a, b) => a.createdDate.localeCompare(b.createdDate))
@@ -112,7 +113,7 @@ export function reportTables(
           coopName(r.coopId),
           r.eggSize,
           r.boxSize,
-          r.numberOfBoxes,
+          isLooseEggs(r.boxSize) ? 0 : r.numberOfBoxes,
           r.totalEggs,
         ]),
     },

@@ -12,6 +12,7 @@ import co.za.hlaluko.dynamics.poultry.pal.model.entity.User;
 import co.za.hlaluko.dynamics.poultry.pal.repository.FarmRepository;
 import co.za.hlaluko.dynamics.poultry.pal.repository.UserRepository;
 import co.za.hlaluko.dynamics.poultry.pal.utils.ConstantUtil;
+import co.za.hlaluko.dynamics.poultry.pal.utils.EggBoxSizes;
 import lombok.AllArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -224,8 +225,9 @@ public class FarmActivitySummaryService {
                 .append(" at ").append(formatDateTime(mortality.getDateOccurred())).append(EM_END);
             case EggPackagingRecord eggRecord -> sb.append("<strong>Egg Packaging:</strong> Eggs: ").append(eggRecord.getTotalEggs())
                 .append(", Size: ").append(eggRecord.getEggSize())
-                .append(", Box: ").append(eggRecord.getBoxSize())
-                .append(", Boxes: ").append(eggRecord.getNumberOfBoxes())
+                .append(EggBoxSizes.isLooseEggs(eggRecord.getBoxSize())
+                    ? ", Packaging: Loose eggs"
+                    : ", Box: " + eggRecord.getBoxSize() + ", Boxes: " + eggRecord.getNumberOfBoxes())
                 .append(RECORDED_BY).append(eggRecord.getUserId())
                 .append(" at ").append(formatDateTime(eggRecord.getCreatedDate())).append(EM_END);
             default -> sb.append(activity);

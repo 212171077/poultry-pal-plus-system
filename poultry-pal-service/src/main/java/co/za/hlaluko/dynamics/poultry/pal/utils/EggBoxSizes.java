@@ -4,11 +4,18 @@ package co.za.hlaluko.dynamics.poultry.pal.utils;
 public final class EggBoxSizes {
   private EggBoxSizes() {}
 
+  public static final String LOOSE_EGGS = "Loose eggs";
+
+  public static boolean isLooseEggs(String boxSize) {
+    return boxSize != null && LOOSE_EGGS.equalsIgnoreCase(boxSize.trim());
+  }
+
   public static int eggsPerBox(String boxSize) {
     if (boxSize == null || boxSize.isBlank()) {
       return 0;
     }
-    String normalized = boxSize.trim().toLowerCase();
+    if (isLooseEggs(boxSize)) return 1;
+    String normalized = boxSize.trim().toLowerCase(java.util.Locale.ROOT);
     return switch (normalized) {
       case "6 eggs box" -> 6;
       case "12 eggs box" -> 12;

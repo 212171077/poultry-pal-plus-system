@@ -6,6 +6,7 @@ import { format, isSameDay, subDays } from 'date-fns';
 import { filter } from 'rxjs';
 import { liveSignal } from '../../data/db/live-signal';
 import { LocalEggRecord } from '../../data/models/local';
+import { isLooseEggs } from '../../data/models/record-options';
 import { EggRecordRepository } from '../../data/repositories/repositories';
 import { RecordListPage } from '../../shared/records/record-page';
 import { CoopFilter } from '../../shared/ui/coop-filter/coop-filter';
@@ -61,7 +62,9 @@ export default class EggsPage extends RecordListPage<LocalEggRecord> {
       record,
       title: `${(record.totalEggs ?? 0).toLocaleString()} eggs`,
       meta: `${names.get(record.coopId) ?? 'Unknown coop'} · ${format(new Date(record.createdDate), 'd MMM yyyy')}`,
-      detail: `${record.numberOfBoxes} × ${record.boxSize}`,
+      detail: isLooseEggs(record.boxSize)
+        ? 'Loose eggs'
+        : `${record.numberOfBoxes} × ${record.boxSize}`,
     }));
   });
 
@@ -77,7 +80,7 @@ export default class EggsPage extends RecordListPage<LocalEggRecord> {
         records.filter((r) => new Date(r.createdDate).getTime() >= weekAgo),
       ).toLocaleString(),
       boxes: records
-        .filter((r) => new Date(r.createdDate).getTime() >= weekAgo)
+        .filter((r) => new Date(r.createdDate).getTime() >= weekAgo && !isLooseEggs(r.boxSize))
         .reduce((total, r) => total + r.numberOfBoxes, 0)
         .toLocaleString(),
     };
@@ -105,7 +108,7 @@ export default class EggsPage extends RecordListPage<LocalEggRecord> {
   protected remove(record: LocalEggRecord): void {
     this.confirmDelete(
       'Delete egg record?',
-      `${record.numberOfBoxes} × ${record.boxSize} on ${format(new Date(record.createdDate), 'd MMM yyyy')} will be removed from all devices.`,
+      `${isLooseEggs(record.boxSize) ? `${record.totalEggs} loose eggs` : `${record.numberOfBoxes} × ${record.boxSize}`} on ${format(new Date(record.createdDate), 'd MMM yyyy')} will be removed from all devices.`,
       () => this.repo.remove(record.id),
       'Record deleted',
     );

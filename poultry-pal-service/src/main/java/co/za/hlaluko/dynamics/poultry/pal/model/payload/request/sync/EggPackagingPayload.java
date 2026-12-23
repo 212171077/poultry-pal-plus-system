@@ -12,9 +12,10 @@ public class EggPackagingPayload {
   @Size(max = 50)
   private String eggSize;
 
-  /** One of "6 eggs box", "12 eggs box", "18 eggs box", "30 eggs box", "60 eggs box". */
+  /** One of the existing box sizes or "Loose eggs" (one egg per unit). */
   @NotBlank private String boxSize;
 
+  /** Number of boxes, or individual eggs when boxSize is "Loose eggs". */
   @Min(1)
   private int numberOfBoxes;
 
