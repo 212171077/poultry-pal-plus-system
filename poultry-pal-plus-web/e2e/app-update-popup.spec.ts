@@ -25,6 +25,8 @@ test('new version notification is readable and reloads only on request', async (
   const button = popup.getByRole('button', { name: 'Reload', exact: true });
   await expect(message).toBeVisible();
   await expect(button).toBeVisible();
+  await expect(button).toHaveCSS('border-top-style', 'solid');
+  await expect(button).toHaveCSS('border-top-width', '1px');
   await expect(popup.getByRole('button', { name: 'Dismiss' })).toBeVisible();
 
   await page.locator('.pp-toast-stacked .mdc-snackbar__surface').screenshot({
