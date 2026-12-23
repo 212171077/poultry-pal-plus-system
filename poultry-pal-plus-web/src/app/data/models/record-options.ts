@@ -48,10 +48,10 @@ export const SALE_PACKAGING: readonly {
   readonly unit: string;
   readonly eggs: number;
 }[] = [
+  { value: 'SINGLE', label: 'Individual eggs (loose)', unit: 'egg', eggs: 1 },
   { value: 'TRAY_60', label: 'Tray of 60 eggs', unit: 'tray', eggs: 60 },
   { value: 'TRAY_30', label: 'Tray of 30 eggs', unit: 'tray', eggs: 30 },
   { value: 'BOX_360', label: 'Box (60 eggs × 6)', unit: 'box', eggs: 360 },
-  { value: 'SINGLE', label: 'Single eggs', unit: 'egg', eggs: 1 },
 ];
 
 export const DEFAULT_BOX_SIZE = '30 Eggs Box';

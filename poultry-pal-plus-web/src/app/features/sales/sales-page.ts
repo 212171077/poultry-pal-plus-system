@@ -63,12 +63,18 @@ export default class SalesPage extends RecordListPage<LocalSale> {
     return (this.sales() ?? []).map((sale) => {
       const packaging = SALE_PACKAGING.find((p) => p.value === sale.eggPackaging);
       const eggs = !!packaging || !!sale.numberOfDozensSold;
+      const quantity = sale.quantitySold ?? 0;
+      const size = sale.eggSize ? ` (${sale.eggSize})` : '';
+      const packagedDetail =
+        packaging?.value === 'SINGLE'
+          ? `${quantity} ${quantity === 1 ? 'egg' : 'eggs'}${size} @ ${money(sale.pricePerUnit)} each`
+          : `${quantity} × ${packaging?.label}${size} @ ${money(sale.pricePerUnit)}`;
       return {
         sale,
         title: sale.additionalInfo || 'Sale',
         meta: `${names.get(sale.coopId) ?? 'Unknown coop'} · ${format(new Date(sale.saleDate), 'd MMM yyyy')}`,
         detail: packaging
-          ? `${sale.quantitySold ?? 0} × ${packaging.label}${sale.eggSize ? ` (${sale.eggSize})` : ''} @ ${money(sale.pricePerUnit)}`
+          ? packagedDetail
           : eggs
             ? `${sale.numberOfDozensSold} dozen eggs × ${money(sale.salePricePerDozen)}`
             : `${sale.numberOfChickensSold ?? 0} chickens × ${money(sale.salePricePerChicken)}`,

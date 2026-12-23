@@ -210,6 +210,8 @@ function validate(op) {
   return errors;
 }
 
+const SALE_EGGS = { SINGLE: 1, TRAY_30: 30, TRAY_60: 60, BOX_360: 360 };
+
 const BOX_EGGS = {
   '6 eggs box': 6,
   '12 eggs box': 12,
@@ -225,6 +227,8 @@ function derive(type, data) {
     const byDozen = (data.numberOfDozensSold ?? 0) * (data.salePricePerDozen ?? 0);
     const byChicken = (data.numberOfChickensSold ?? 0) * (data.salePricePerChicken ?? 0);
     data.totalSaleAmount = byPackaging || byDozen || byChicken;
+    const eggsPerUnit = SALE_EGGS[data.eggPackaging];
+    data.totalEggsSold = eggsPerUnit ? (data.quantitySold ?? 0) * eggsPerUnit : null;
   }
   if (type === 'EGG_PACKAGING') {
     data.totalEggs = (BOX_EGGS[String(data.boxSize).toLowerCase()] ?? 0) * data.numberOfBoxes;

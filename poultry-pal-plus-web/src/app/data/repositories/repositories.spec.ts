@@ -4,7 +4,12 @@ import { FakeSyncServer, createTestDb, provideTestDb } from '../testing/fake-syn
 import { SyncApi } from '../sync/sync-api';
 import { SyncEngine } from '../sync/sync-engine';
 import { SyncQueue } from '../sync/sync-queue';
-import { CoopRepository, EggRecordRepository, ExpenseRepository } from './repositories';
+import {
+  CoopRepository,
+  EggRecordRepository,
+  ExpenseRepository,
+  SaleRepository,
+} from './repositories';
 
 const server = () => TestBed.inject(FakeSyncServer);
 
@@ -95,6 +100,34 @@ describe('Repositories (local-first writes)', () => {
       numberOfBoxes: 3,
     });
     expect(record.totalEggs).toBe(90);
+  });
+
+  it('computes loose egg totals and queues the existing SINGLE sale format', async () => {
+    const sales = TestBed.inject(SaleRepository);
+    const sale = await sales.create({
+      coopId: 'coop-1',
+      saleDate: '2026-01-10T00:00:00.000Z',
+      eggSize: 'Large',
+      eggPackaging: 'SINGLE',
+      quantitySold: 7,
+      pricePerUnit: 2,
+      paymentStatus: 'PENDING',
+    });
+
+    expect(sale.totalEggsSold).toBe(7);
+    expect(sale.totalSaleAmount).toBe(14);
+    const [operation] = await db.outbox.toArray();
+    expect(operation.payload).toEqual(
+      jasmine.objectContaining({
+        eggPackaging: 'SINGLE',
+        quantitySold: 7,
+        pricePerUnit: 2,
+      }),
+    );
+
+    const edited = await sales.update(sale.id, { quantitySold: 8 });
+    expect(edited.totalEggsSold).toBe(8);
+    expect(edited.totalSaleAmount).toBe(16);
   });
 
   it('lists coops by name', async () => {

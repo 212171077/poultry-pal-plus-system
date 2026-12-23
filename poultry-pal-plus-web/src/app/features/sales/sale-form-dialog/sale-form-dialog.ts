@@ -88,7 +88,7 @@ export class SaleFormDialog {
     eggPackaging: [this.sale?.eggPackaging ?? ''],
     quantity: [
       this.sale?.quantitySold || this.sale?.numberOfChickensSold || (null as number | null),
-      [Validators.required, Validators.min(1)],
+      [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)],
     ],
     price: [
       this.sale?.pricePerUnit || this.sale?.salePricePerChicken || (null as number | null),

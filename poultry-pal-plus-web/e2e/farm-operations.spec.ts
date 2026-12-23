@@ -40,7 +40,7 @@ test('a sale recorded offline through Quick Add syncs with the right total', asy
 
   const dialog = page.getByRole('dialog', { name: 'Record a sale' });
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Packaging').click();
+  await dialog.getByLabel('Sold as').click();
   await page.getByRole('option', { name: 'Tray of 30 eggs' }).click();
   await dialog.getByLabel('Number of trays sold').fill('12');
   await dialog.getByLabel('Price per tray').fill('37.5');
@@ -70,6 +70,72 @@ test('a sale recorded offline through Quick Add syncs with the right total', asy
   await expect
     .poll(async () => (await mockRecords<{ paymentStatus: string }>(page, 'SALE', buyer))[0])
     .toMatchObject({ paymentStatus: 'PAID' });
+});
+
+test('individual eggs can be sold offline by quantity and price per egg', async ({
+  page,
+  context,
+}, testInfo) => {
+  const buyer = 'Loose egg sale';
+  await page.goto('/sync');
+  await waitForServiceWorker(page);
+  await expect(page.getByRole('heading', { name: 'Everything is synced' })).toBeVisible();
+  await context.setOffline(true);
+  await page.goto('/sales?action=new&coop=coop-1');
+  const dialog = page.getByRole('dialog', { name: 'Record a sale' });
+  await dialog.getByLabel('Sold as').click();
+  await page.getByRole('option', { name: 'Tray of 30 eggs', exact: true }).click();
+  await dialog.getByLabel('Number of trays sold').fill('12');
+  await dialog.getByLabel('Price per tray').fill('37.5');
+  await expect(dialog.getByTestId('sale-total')).toContainText('450.00');
+  await dialog.getByLabel('Sold as').click();
+  await page.getByRole('option', { name: 'Individual eggs (loose)', exact: true }).click();
+  const quantity = dialog.getByLabel('Number of eggs sold');
+  await quantity.fill('7.5');
+  await dialog.getByLabel('Price per egg').fill('2');
+  await dialog.getByRole('button', { name: 'Save sale' }).click();
+  await expect(dialog.getByText('Enter a whole number')).toBeVisible();
+  await quantity.fill('7');
+  await expect(dialog.getByTestId('sale-total')).toContainText('14.00');
+  await dialog.getByLabel('Additional info').fill(buyer);
+  await dialog.screenshot({ path: testInfo.outputPath('individual-egg-sale.png') });
+  await dialog.getByRole('button', { name: 'Save sale' }).click();
+  await expect(dialog).toBeHidden();
+
+  const row = page.getByTestId('sale-row').filter({ hasText: buyer });
+  await expect(row).toContainText('7 eggs (Large)');
+  await expect(row).toContainText('2.00 each');
+  await expect(row).toContainText('14.00');
+  await expect(row).toContainText('Waiting to sync');
+  await context.setOffline(false);
+  await expect(row).toContainText('Synced', { timeout: 20_000 });
+  const [sale] = await mockRecords(page, 'SALE', buyer);
+  expect(sale).toMatchObject({
+    eggPackaging: 'SINGLE',
+    quantitySold: 7,
+    pricePerUnit: 2,
+    totalEggsSold: 7,
+    totalSaleAmount: 14,
+  });
+
+  await row.getByRole('button', { name: /More actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit sale' });
+  await expect(edit.getByRole('combobox', { name: 'Sold as' })).toContainText('Individual eggs');
+  await expect(edit.getByLabel('Number of eggs sold')).toHaveValue('7');
+  await expect(edit.getByLabel('Price per egg')).toHaveValue('2');
+  await edit.getByLabel('Number of eggs sold').fill('8');
+  await expect(edit.getByTestId('sale-total')).toContainText('16.00');
+  await edit.getByRole('button', { name: 'Save changes' }).click();
+  await expect(row).toContainText('8 eggs (Large)');
+  await expect
+    .poll(async () => (await mockRecords(page, 'SALE', buyer))[0])
+    .toMatchObject({
+      eggPackaging: 'SINGLE',
+      quantitySold: 8,
+      totalEggsSold: 8,
+      totalSaleAmount: 16,
+    });
 });
 
 test('losses and eggs recorded from a coop card update the flock', async ({ page }, testInfo) => {

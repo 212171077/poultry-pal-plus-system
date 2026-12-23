@@ -36,7 +36,7 @@ test.describe('sync center and offline work', () => {
     await page.getByRole('button', { name: 'Record sale' }).first().click();
     const form = dialog(page, 'Record a sale');
     const buyer = marker('Offline buyer');
-    await form.getByRole('combobox', { name: 'Packaging' }).click();
+    await form.getByRole('combobox', { name: 'Sold as' }).click();
     await page.getByRole('option', { name: 'Tray of 30 eggs' }).click();
     await form.getByLabel('Number of trays sold').fill('3');
     await form.getByLabel('Price per tray').fill('40');

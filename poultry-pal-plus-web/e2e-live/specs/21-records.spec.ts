@@ -66,7 +66,7 @@ test.describe('sales', () => {
 
     const buyer = marker('Buyer');
     await choose(page, form, 'Coop', 'Layer Coop');
-    await choose(page, form, 'Packaging', 'Tray of 30 eggs');
+    await choose(page, form, 'Sold as', 'Tray of 30 eggs');
     await form.getByLabel('Number of trays sold').fill('12');
     await form.getByLabel('Price per tray').fill('37.5');
     await expect(form.getByTestId('sale-total')).toContainText('450.00');
@@ -115,6 +115,41 @@ test.describe('sales', () => {
       .toBe(false);
   });
 
+  test('individual egg sale syncs the exact egg quantity and amount', async ({
+    freshFarm,
+    farmApi,
+    signInAs,
+    page,
+    shot,
+  }) => {
+    const { farm, api, layers } = await farmWithCoops(freshFarm, farmApi);
+    await signInAs(farm.owner, '/sales');
+    await page.getByRole('button', { name: 'Record sale' }).first().click();
+    const form = dialog(page, 'Record a sale');
+    const buyer = marker('Loose eggs');
+    await choose(page, form, 'Coop', 'Layer Coop');
+    await choose(page, form, 'Sold as', 'Individual eggs (loose)');
+    await form.getByLabel('Number of eggs sold').fill('7');
+    await form.getByLabel('Price per egg').fill('2');
+    await expect(form.getByTestId('sale-total')).toContainText('14.00');
+    await form.getByLabel('Additional info').fill(buyer);
+    await shot(page, 'sales', 'individual-eggs');
+    await form.getByRole('button', { name: 'Save sale' }).click();
+    await expect(form).toBeHidden();
+    const sale = await api.eventually(
+      (s) => s.sales.find((x) => x['additionalInfo'] === buyer),
+      `individual egg sale ${buyer}`,
+    );
+    expect(sale).toMatchObject({
+      coopId: layers,
+      eggPackaging: 'SINGLE',
+      quantitySold: 7,
+      pricePerUnit: 2,
+      totalEggsSold: 7,
+      totalSaleAmount: 14,
+    });
+  });
+
   // DEFECT: a new sale needs the hidden egg-packaging field, so chicken sales cannot be saved.
   test(
     'a chicken sale from a broiler coop records quantity and price',
@@ -125,7 +160,7 @@ test.describe('sales', () => {
       await page.getByRole('button', { name: 'Record sale' }).first().click();
       const form = dialog(page, 'Record a sale');
       await choose(page, form, 'Coop', 'Broiler Coop');
-      await expect(form.getByLabel('Packaging')).toHaveCount(0);
+      await expect(form.getByLabel('Sold as')).toHaveCount(0);
       const buyer = marker('Butcher');
       await form.getByLabel(/Chickens sold/).fill('40');
       await form.getByLabel(/Price per chicken/).fill('95');

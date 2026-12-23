@@ -23,7 +23,7 @@
         </mat-form-field>
 
         <mat-form-field>
-          <mat-label>Packaging</mat-label>
+          <mat-label>Sold as</mat-label>
           <mat-select formControlName="eggPackaging">
             @for (packaging of packagings; track packaging.value) {
               <mat-option [value]="packaging.value">{{ packaging.label }}</mat-option>
@@ -45,7 +45,11 @@
           step="1"
           formControlName="quantity"
         />
-        <mat-error>Enter a quantity greater than 0</mat-error>
+        @if (form.controls.quantity.hasError('pattern')) {
+          <mat-error>Enter a whole number</mat-error>
+        } @else {
+          <mat-error>Enter a quantity greater than 0</mat-error>
+        }
       </mat-form-field>
 
       <mat-form-field>
