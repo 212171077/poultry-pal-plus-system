@@ -293,3 +293,55 @@ test('current week is created even when history only contains earlier reports; P
   const sunlight = await header.evaluate((el) => getComputedStyle(el).fill);
   expect(await headerPixel('sunlight-export')).toBe(sunlight);
 });
+
+test('week date and calendar are disabled while refreshing and re-enabled afterward', async ({
+  page,
+  context,
+  baseURL,
+}, testInfo) => {
+  await useOwnFarm(context, baseURL, testInfo);
+  await page.request.post('/__mock/weekly-report-fixture');
+  await signIn(page, { returnTo: '/reports/weekly' });
+  await expect(page.getByTestId('weekly-report-card')).toBeVisible();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const date = page.getByRole('textbox', { name: 'Week date' });
+  const calendar = page.getByRole('button', { name: 'Open calendar' });
+  const refresh = page.getByRole('button', { name: 'Generate / refresh report' });
+  const field = page.locator('app-date-field mat-form-field');
+  const originalDate = await date.inputValue();
+  await expect(date).toBeEnabled();
+  await expect(calendar).toBeEnabled();
+  const activeBackground = await field
+    .locator('.mat-mdc-text-field-wrapper')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await context.route('**/weekly-reports/*/refresh', async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    await refresh.click();
+    await expect(refresh).toBeDisabled();
+    await expect(date).toBeDisabled();
+    await expect(calendar).toBeDisabled();
+    await expect(field).toHaveClass(/mat-form-field-disabled/);
+    await expect
+      .poll(() =>
+        field
+          .locator('.mat-mdc-text-field-wrapper')
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+      )
+      .not.toBe(activeBackground);
+    await expect(page.getByRole('combobox', { name: 'Report week' })).toBeDisabled();
+    await page.screenshot({ path: testInfo.outputPath('week-date-disabled.png') });
+  } finally {
+    release();
+  }
+  await expect(refresh).toBeEnabled();
+  await expect(date).toBeEnabled();
+  await expect(calendar).toBeEnabled();
+  await expect(date).toHaveValue(originalDate);
+  await expect(field).not.toHaveClass(/mat-form-field-disabled/);
+});

@@ -32,10 +32,11 @@ export function toIsoDate(date: Date): string {
         [max]="maxDate()"
         [value]="date()"
         [required]="required()"
+        [disabled]="disabled()"
         (dateChange)="onChange($event.value)"
       />
-      <mat-datepicker-toggle matIconSuffix [for]="picker" />
-      <mat-datepicker #picker />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" [disabled]="disabled()" />
+      <mat-datepicker #picker [disabled]="disabled()" />
       @if (hint()) {
         <mat-hint>{{ hint() }}</mat-hint>
       }
@@ -57,6 +58,7 @@ export class DateField {
   readonly min = input<string>();
   readonly max = input<string>();
   readonly required = input(false);
+  readonly disabled = input(false);
   readonly value = model<string>('');
 
   protected readonly date = computed(() => parseIsoDate(this.value()));

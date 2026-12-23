@@ -52,6 +52,7 @@
             label="Week date"
             [value]="week()"
             [max]="current"
+            [disabled]="busy()"
             (valueChange)="selectDate($event)"
           />
           @if (hasMore()) {
