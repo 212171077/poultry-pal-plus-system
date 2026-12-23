@@ -30,7 +30,7 @@ export class AppUpdateService {
       .subscribe(() => {
         this.updateState.set('available');
         this.snackBar
-          .open('Save your work first.', 'Reload', {
+          .open('Save your work first.', 'Get Updates', {
             title: 'Update available',
             layout: 'stacked',
             kind: 'info',

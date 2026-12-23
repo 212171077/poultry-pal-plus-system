@@ -20,9 +20,10 @@ test('new version notification is readable and reloads only on request', async (
   await context.setOffline(false);
   const popup = page.locator('.pp-toast-stacked .toast');
   await expect(popup).toBeVisible({ timeout: 30_000 });
-  await expect(popup.getByText('Update available', { exact: true })).toBeVisible();
+  const title = popup.getByText('Update available', { exact: true });
+  await expect(title).toBeVisible();
   const message = popup.getByText('Save your work first.', { exact: true });
-  const button = popup.getByRole('button', { name: 'Reload', exact: true });
+  const button = popup.getByRole('button', { name: 'Get Updates', exact: true });
   await expect(message).toBeVisible();
   await expect(button).toBeVisible();
   await expect(button).toHaveCSS('border-top-style', 'solid');
@@ -44,6 +45,13 @@ test('new version notification is readable and reloads only on request', async (
   expect(buttonBox!.height).toBeGreaterThanOrEqual(48);
   if (isMobile) {
     expect(popupBox!.height).toBeLessThan(120);
+    // The longer action label must not squeeze the title onto two lines.
+    const titleLines = await title.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getClientRects().length;
+    });
+    expect(titleLines).toBe(1);
     expect(messageBox!.width).toBeGreaterThan(150);
     expect(buttonBox!.x).toBeGreaterThanOrEqual(messageBox!.x + messageBox!.width);
     expect(buttonBox!.width).toBeLessThan(popupBox!.width / 2);
