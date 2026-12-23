@@ -36,7 +36,10 @@ test('a sale recorded offline through Quick Add syncs with the right total', asy
   } else {
     await page.keyboard.press('n');
   }
-  await page.getByRole('menuitem', { name: 'Record a sale' }).click();
+  await page
+    .getByRole('dialog', { name: 'Quick add' })
+    .getByRole('link', { name: 'Record a sale' })
+    .click();
 
   const dialog = page.getByRole('dialog', { name: 'Record a sale' });
   await expect(dialog).toBeVisible();
