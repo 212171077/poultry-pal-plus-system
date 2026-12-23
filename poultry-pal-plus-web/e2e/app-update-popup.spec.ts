@@ -21,7 +21,7 @@ test('new version notification is readable and reloads only on request', async (
   const popup = page.locator('.pp-toast-stacked .toast');
   await expect(popup).toBeVisible({ timeout: 30_000 });
   await expect(popup.getByText('Update available', { exact: true })).toBeVisible();
-  const message = popup.getByText('Save your work, then reload.', { exact: true });
+  const message = popup.getByText('Save your work first.', { exact: true });
   const button = popup.getByRole('button', { name: 'Reload', exact: true });
   await expect(message).toBeVisible();
   await expect(button).toBeVisible();
@@ -39,10 +39,16 @@ test('new version notification is readable and reloads only on request', async (
   expect(popupBox).not.toBeNull();
   expect(messageBox).not.toBeNull();
   expect(buttonBox).not.toBeNull();
-  expect(messageBox!.width).toBeGreaterThan(popupBox!.width * 0.8);
-  expect(buttonBox!.y).toBeGreaterThanOrEqual(messageBox!.y + messageBox!.height);
   expect(buttonBox!.height).toBeGreaterThanOrEqual(48);
-  if (isMobile) expect(buttonBox!.width).toBeCloseTo(messageBox!.width, 0);
+  if (isMobile) {
+    expect(popupBox!.height).toBeLessThan(120);
+    expect(messageBox!.width).toBeGreaterThan(150);
+    expect(buttonBox!.x).toBeGreaterThanOrEqual(messageBox!.x + messageBox!.width);
+    expect(buttonBox!.width).toBeLessThan(popupBox!.width / 2);
+  } else {
+    expect(messageBox!.width).toBeGreaterThan(popupBox!.width * 0.8);
+    expect(buttonBox!.y).toBeGreaterThanOrEqual(messageBox!.y + messageBox!.height);
+  }
   await expect(page.locator('meta[name="pp-test-version"]')).toHaveCount(0);
 
   await button.click();

@@ -317,7 +317,7 @@ a {
 }
 
 // The persistent update notification needs more room than a short feedback toast.
-// Keep its message and action on separate rows, even on narrow phones.
+// Give the message room to breathe; use a compact notification on narrow phones.
 .pp-toast.pp-toast-stacked {
   .mdc-snackbar__surface {
     width: min(440px, calc(100vw - 32px));
@@ -361,9 +361,53 @@ a {
     border: 1px solid var(--pp-toast-accent);
     border-radius: var(--pp-radius-md);
     background: var(--pp-toast-tint);
+  }
 
-    @media (max-width: 600px) {
-      justify-self: stretch;
+  @media (max-width: 600px) {
+    .mdc-snackbar__surface {
+      border-top-width: 1px;
+      background-color: var(--mat-sys-surface);
+    }
+
+    .toast {
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      grid-template-areas:
+        'badge title close'
+        'message message action';
+      gap: 0 8px;
+      padding: 4px 12px 8px;
+    }
+
+    .toast-badge {
+      width: 24px;
+      height: 24px;
+      background: transparent;
+
+      svg {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    .toast-title {
+      font-size: 0.95rem;
+      color: var(--mat-sys-on-surface);
+    }
+
+    .toast-message {
+      font-size: 0.875rem;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .toast-close {
+      justify-self: end;
+    }
+
+    .toast-action {
+      min-width: 80px;
+      padding: 0 10px;
+      border: 0;
+      background: transparent;
     }
   }
 }
