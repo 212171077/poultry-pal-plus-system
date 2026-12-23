@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, Page } from '@playwright/test';
+import { expect, test, Page, Locator } from '@playwright/test';
 import { signIn, useOwnFarm, waitForServiceWorker } from './helpers';
 
 async function changeCurrency(page: Page, code: string) {
@@ -8,6 +8,23 @@ async function changeCurrency(page: Page, code: string) {
   await page.getByRole('option', { name: code, exact: true }).click();
   await page.getByRole('button', { name: 'Save currency' }).click();
   await expect(page.getByText('Currency preference saved.')).toBeVisible();
+}
+
+// Compare left insets rather than absolute positions: fields can sit side-by-side on desktop.
+async function labelInset(field: Locator): Promise<number> {
+  return field.evaluate((element) => {
+    const label = element.querySelector('.mat-mdc-floating-label')!;
+    const wrapper = element.querySelector('.mat-mdc-text-field-wrapper')!;
+    return label.getBoundingClientRect().left - wrapper.getBoundingClientRect().left;
+  });
+}
+
+async function expectAligned(dialog: Locator, label: string, reference: string) {
+  const field = dialog.locator('mat-form-field').filter({ hasText: label });
+  const other = dialog.locator('mat-form-field').filter({ hasText: reference });
+  await expect
+    .poll(async () => Math.abs((await labelInset(field)) - (await labelInset(other))))
+    .toBeLessThan(1);
 }
 
 test('money follows the selected currency, including offline prices and reports', async ({
@@ -29,7 +46,9 @@ test('money follows the selected currency, including offline prices and reports'
   await sale.getByLabel('Packaging').click();
   await page.getByRole('option', { name: 'Tray of 30 eggs' }).click();
   await sale.getByLabel('Number of trays sold').fill('2');
+  await expectAligned(sale, 'Price per tray', 'Number of trays sold');
   await sale.getByLabel('Price per tray').fill('50');
+  await expectAligned(sale, 'Price per tray', 'Number of trays sold');
   await expect(sale.getByTestId('sale-total')).toHaveText('R100.00');
   await sale.screenshot({ path: testInfo.outputPath('currency-sale-zar.png') });
   await sale.getByLabel('Additional info').fill('Currency test sale');
@@ -43,7 +62,9 @@ test('money follows the selected currency, including offline prices and reports'
   await page.getByRole('button', { name: 'Add expense' }).click();
   const expense = page.getByRole('dialog', { name: 'Add expense' });
   await expect(expense.getByTestId('currency-prefix')).toHaveText('R');
+  await expectAligned(expense, 'Amount', 'Date');
   await expense.getByLabel('Amount').fill('30');
+  await expectAligned(expense, 'Amount', 'Date');
   await expense.getByLabel('Expense type').click();
   await page.getByRole('option', { name: 'Feed Costs' }).click();
   await expense.getByRole('button', { name: 'Save expense' }).click();
@@ -72,6 +93,7 @@ test('money follows the selected currency, including offline prices and reports'
   const edit = page.getByRole('dialog', { name: 'Edit sale' });
   await expect(edit.getByLabel('Price per tray')).toHaveValue('50');
   await expect(edit.getByTestId('currency-prefix')).toHaveText('£');
+  await expectAligned(edit, 'Price per tray', 'Number of trays sold');
   await expect(edit.getByTestId('sale-total')).toHaveText('£100.00');
   await edit.screenshot({ path: testInfo.outputPath('currency-sale.png') });
   await edit.getByRole('button', { name: 'Cancel' }).click();
