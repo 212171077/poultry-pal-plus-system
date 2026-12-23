@@ -5,6 +5,7 @@ export type ToastKind = 'success' | 'error' | 'info';
 
 export interface ToastData {
   readonly message: string;
+  readonly title?: string;
   readonly action?: string;
   readonly kind: ToastKind;
 }
@@ -32,7 +33,7 @@ const TITLES: Record<ToastKind, string> = {
         </svg>
       </span>
       <span class="toast-text">
-        <span class="toast-title" aria-hidden="true">{{ title }}</span>
+        <span class="toast-title" [attr.aria-hidden]="data.title ? null : true">{{ title }}</span>
         <span class="toast-message">{{ data.message }}</span>
       </span>
       @if (data.action) {
@@ -56,5 +57,5 @@ export class ToastComponent {
   protected readonly data = inject<ToastData>(MAT_SNACK_BAR_DATA);
   protected readonly ref = inject(MatSnackBarRef);
   protected readonly icon = ICONS[this.data.kind];
-  protected readonly title = TITLES[this.data.kind];
+  protected readonly title = this.data.title ?? TITLES[this.data.kind];
 }

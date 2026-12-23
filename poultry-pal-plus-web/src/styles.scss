@@ -316,6 +316,58 @@ a {
   }
 }
 
+// The persistent update notification needs more room than a short feedback toast.
+// Keep its message and action on separate rows, even on narrow phones.
+.pp-toast.pp-toast-stacked {
+  .mdc-snackbar__surface {
+    width: min(440px, calc(100vw - 32px));
+  }
+
+  .toast {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 48px;
+    grid-template-areas:
+      'badge title close'
+      'message message message'
+      'action action action';
+    gap: 8px 12px;
+    padding: 12px 16px 16px;
+  }
+
+  .toast-badge {
+    grid-area: badge;
+  }
+  .toast-text {
+    display: contents;
+  }
+  .toast-title {
+    grid-area: title;
+    font-size: 1rem;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .toast-message {
+    grid-area: message;
+    overflow-wrap: normal;
+    line-height: 1.5;
+  }
+  .toast-close {
+    grid-area: close;
+  }
+  .toast-action {
+    grid-area: action;
+    justify-self: end;
+    min-width: 120px;
+    border: 1px solid var(--pp-toast-accent);
+    border-radius: var(--pp-radius-md);
+    background: var(--pp-toast-tint);
+
+    @media (max-width: 600px) {
+      justify-self: stretch;
+    }
+  }
+}
+
 @keyframes pp-toast-in {
   from {
     opacity: 0;
