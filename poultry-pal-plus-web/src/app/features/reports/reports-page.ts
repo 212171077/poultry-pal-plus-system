@@ -124,12 +124,20 @@ export default class ReportsPage {
   }
 
   protected exportCsv(): void {
-    const [summary] = reportTables(this.farmData(), this.coops(), this.range());
+    const [summary] = reportTables(
+      this.farmData(),
+      this.coops(),
+      this.range(),
+      this.data()?.currency,
+    );
     downloadCsv(summary, this.filename());
   }
 
   protected exportExcel(): void {
-    downloadExcel(reportTables(this.farmData(), this.coops(), this.range()), this.filename());
+    downloadExcel(
+      reportTables(this.farmData(), this.coops(), this.range(), this.data()?.currency),
+      this.filename(),
+    );
   }
 
   protected async downloadPdf(kind: 'report' | 'schedule'): Promise<void> {

@@ -11,6 +11,8 @@
             color: #3d3d3d;
         }
 
+        .money { font-family: PoultryMoney, Arial, sans-serif; }
+
         .header {
             background-color: #5c3d2e;
             color: #ffffff;
@@ -336,14 +338,14 @@
                         <div class="card sales">
                             <div class="icon"><i class="fas fa-dollar-sign"></i></div>
                             <h3>Total Sales</h3>
-                            <p class="value" th:text="${totalSales}">R 50,000</p>
+                            <p class="value money" th:text="${totalSales}">R 50,000</p>
                         </div>
                     </td>
                     <td>
                         <div class="card expenses">
                             <div class="icon"><i class="fas fa-dollar-sign" aria-hidden="true"></i></div>
                             <h3>Total Expenses</h3>
-                            <p class="value" th:text="${totalExpenses}">R 30,000</p>
+                            <p class="value money" th:text="${totalExpenses}">R 30,000</p>
                         </div>
                     </td>
                 </tr>
@@ -381,15 +383,15 @@
                 </tr>
                 <tr>
                     <th>Sales</th>
-                    <td th:text="${coop.sales}"></td>
+                    <td class="money" th:text="${coop.sales}"></td>
                 </tr>
                 <tr>
                     <th>Profit</th>
-                    <td th:text="${coop.profit}"></td>
+                    <td class="money" th:text="${coop.profit}"></td>
                 </tr>
                 <tr>
                     <th>Expenses</th>
-                    <td th:text="${coop.expenses}"></td>
+                    <td class="money" th:text="${coop.expenses}"></td>
                 </tr>
             </table>
         </div>

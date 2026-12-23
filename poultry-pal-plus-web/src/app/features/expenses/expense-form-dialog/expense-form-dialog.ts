@@ -10,6 +10,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { startOfDay } from 'date-fns';
 import { LocalCoop, LocalExpense } from '../../../data/models/local';
 import { ExpenseRepository } from '../../../data/repositories/repositories';
+import { currencySymbol } from '../../../shared/format/money';
 import { EXPENSE_TYPES } from '../expense-types';
 
 export interface ExpenseFormData {
@@ -17,6 +18,7 @@ export interface ExpenseFormData {
   /** Present when editing. */
   readonly expense?: LocalExpense;
   readonly recordedBy?: string | null;
+  readonly currency?: string | null;
 }
 
 /** Create or edit an expense. Saves to the device first; the sync engine sends it later. */
@@ -43,6 +45,7 @@ export class ExpenseFormDialog {
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly coops = this.data.coops;
+  protected readonly currencyPrefix = currencySymbol(this.data.currency);
   protected readonly types = EXPENSE_TYPES;
   protected readonly editing = !!this.data.expense;
   protected readonly saving = signal(false);

@@ -6,11 +6,13 @@ import { format } from 'date-fns';
 import { SyncConflict } from '../../../data/models/local';
 import { sameValue } from '../../../data/sync/conflict-merge';
 import { entityDef } from '../../../data/sync/entities';
+import { displaySyncNumber, syncRecordLabel } from '../sync-money';
 
 export type ConflictChoice = 'mine' | 'server';
 
 export interface ConflictDialogData {
   readonly conflict: SyncConflict;
+  readonly currency?: string | null;
 }
 
 interface FieldRow {
@@ -28,8 +30,8 @@ interface FieldRow {
     <h2 mat-dialog-title>Review conflicting change</h2>
     <mat-dialog-content>
       <p class="intro">
-        <strong>{{ data.conflict.label }}</strong> was changed on another device before your change
-        reached the server.
+        <strong>{{ label }}</strong> was changed on another device before your change reached the
+        server.
       </p>
       @if (deletedOnServer()) {
         <p class="note">
@@ -108,6 +110,12 @@ interface FieldRow {
 })
 export class ConflictDialog {
   protected readonly data = inject<ConflictDialogData>(MAT_DIALOG_DATA);
+  protected readonly label = syncRecordLabel(
+    this.data.conflict.entityType,
+    this.data.conflict.local ?? this.data.conflict.server,
+    this.data.conflict.label,
+    this.data.currency,
+  );
 
   protected readonly deletedOnServer = computed(() => this.data.conflict.server === null);
   protected readonly deletedLocally = computed(() => this.data.conflict.local === null);
@@ -124,8 +132,8 @@ export class ConflictDialog {
       .map((field) => ({
         field,
         label: humanize(field),
-        mine: conflict.local ? display(local[field]) : 'Deleted',
-        server: conflict.server ? display(server[field]) : 'Deleted',
+        mine: conflict.local ? display(field, local[field], this.data.currency) : 'Deleted',
+        server: conflict.server ? display(field, server[field], this.data.currency) : 'Deleted',
       }));
   });
 }
@@ -135,13 +143,13 @@ function humanize(field: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function display(value: unknown): string {
+function display(field: string, value: unknown, currency?: string | null): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
     const date = new Date(value);
     if (!Number.isNaN(date.getTime())) return format(date, 'd MMM yyyy');
   }
-  if (typeof value === 'number') return value.toLocaleString();
+  if (typeof value === 'number') return displaySyncNumber(field, value, currency);
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }

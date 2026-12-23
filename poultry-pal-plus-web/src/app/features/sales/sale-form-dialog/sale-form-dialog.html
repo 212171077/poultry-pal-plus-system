@@ -50,6 +50,9 @@
 
       <mat-form-field>
         <mat-label>{{ priceLabel() }}</mat-label>
+        <span matTextPrefix class="currency-prefix" data-testid="currency-prefix">{{
+          currencyPrefix
+        }}</span>
         <input
           matInput
           type="number"

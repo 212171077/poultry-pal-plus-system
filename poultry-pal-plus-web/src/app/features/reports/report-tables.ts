@@ -1,5 +1,6 @@
 import { isLooseEggs } from '../../data/models/record-options';
 import { format } from 'date-fns';
+import { currencyCode } from '../../shared/format/money';
 import { ExportTable } from '../../shared/export/table-export';
 import { CoopSummary, DateRange, FarmData } from '../analytics/farm-metrics';
 
@@ -14,20 +15,24 @@ export function reportTables(
   data: FarmData,
   coops: readonly CoopSummary[],
   range: DateRange,
+  currency?: string | null,
 ): ExportTable[] {
+  const code = currencyCode(currency);
+  const label = (text: string) => `${text} (${code})`;
   const names = new Map(data.coops.map((coop) => [coop.id, coop.coopName]));
   const coopName = (id: string) => names.get(id) ?? 'Unknown coop';
   const round = (value: number) => Math.round(value * 100) / 100;
   return [
     {
       name: 'Coop summary',
+      money: { currency: code, columns: [3, 4, 5] },
       headers: [
         'Coop',
         'Type',
         'Live birds',
-        'Sales',
-        'Expenses',
-        'Profit',
+        label('Sales'),
+        label('Expenses'),
+        label('Profit'),
         'Eggs',
         'Deaths',
         'Mortality rate %',
@@ -46,6 +51,7 @@ export function reportTables(
     },
     {
       name: 'Sales',
+      money: { currency: code, columns: [6, 8, 10, 11] },
       headers: [
         'Date',
         'Coop',
@@ -53,12 +59,12 @@ export function reportTables(
         'Egg size',
         'Packaging',
         'Quantity',
-        'Price per unit',
+        label('Price per unit'),
         'Dozens',
-        'Price per dozen',
+        label('Price per dozen'),
         'Chickens',
-        'Price per chicken',
-        'Total',
+        label('Price per chicken'),
+        label('Total'),
         'Payment',
       ],
       rows: data.sales
@@ -82,7 +88,8 @@ export function reportTables(
     },
     {
       name: 'Expenses',
-      headers: ['Date', 'Coop', 'Type', 'Amount', 'Notes'],
+      money: { currency: code, columns: [3] },
+      headers: ['Date', 'Coop', 'Type', label('Amount'), 'Notes'],
       rows: data.expenses
         .filter((r) => inRange(r.expenseDate, range))
         .sort((a, b) => a.expenseDate.localeCompare(b.expenseDate))

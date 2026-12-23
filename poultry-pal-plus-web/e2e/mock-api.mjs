@@ -33,6 +33,7 @@ function createTenant(name, { user = {}, farmName = 'Sunrise Poultry', withCoop 
     farmId: `farm-${name}`,
     farmName,
     addresses: [],
+    currency: 'ZAR',
     user: {
       id: `user-${name}`,
       name: 'Thandi',
@@ -492,6 +493,10 @@ export async function handleMockApi(req, res) {
 
   if (req.method === 'GET' && path === '/api/v1/auth/me') {
     ok(res, tenant.user);
+  } else if (req.method === 'PUT' && path === '/api/v1/account/settings/currency') {
+    const body = await readJson(req);
+    tenant.currency = body.currency;
+    ok(res, { userId: tenant.user.id, farmId: tenant.farmId, currency: tenant.currency });
   } else if (req.method === 'GET' && path === '/api/v1/team') {
     ok(res, [
       tenant.user,
@@ -570,7 +575,7 @@ export async function handleMockApi(req, res) {
     ok(res, {
       user: tenant.user,
       team: [tenant.user],
-      settings: { userId: tenant.user.id, farmId: tenant.farmId, currency: 'ZAR' },
+      settings: { userId: tenant.user.id, farmId: tenant.farmId, currency: tenant.currency },
       snapshot: changesSince(tenant, 0),
     });
   } else if (req.method === 'GET' && path === '/api/v1/sync/changes') {

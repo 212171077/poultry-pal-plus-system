@@ -26,4 +26,9 @@ describe('table export', () => {
     expect(xml.match(/<Worksheet /g)?.length).toBe(2);
     expect(xml).not.toContain('A/B');
   });
+  it('formats Excel monetary cells as currency without converting numbers to text', () => {
+    const xml = toExcelXml([{ ...table, money: { currency: 'NGN', columns: [1] } }]);
+    expect(xml).toContain('ss:Format="&quot;₦&quot;#,##0.00;-&quot;₦&quot;#,##0.00"');
+    expect(xml).toContain('<Cell ss:StyleID="money0"><Data ss:Type="Number">12.5</Data></Cell>');
+  });
 });

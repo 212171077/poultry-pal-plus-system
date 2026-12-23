@@ -48,7 +48,7 @@
           <li class="item conflict">
             <mat-icon class="item-icon" aria-hidden="true">merge_type</mat-icon>
             <div class="item-text">
-              <strong>{{ item.op.label }}</strong>
+              <strong>{{ label(item.op) }}</strong>
               <span>{{ item.conflict?.message ?? item.op.lastError }}</span>
             </div>
             <div class="item-actions">
@@ -62,7 +62,7 @@
           <li class="item failed">
             <mat-icon class="item-icon" aria-hidden="true">error</mat-icon>
             <div class="item-text">
-              <strong>{{ op.label }}</strong>
+              <strong>{{ label(op) }}</strong>
               <span>{{ op.lastError }}</span>
               @if (op.errorCode === 'CAPACITY_CONFLICT') {
                 <span class="detail">
@@ -96,7 +96,7 @@
               {{ op.status === 'inflight' ? 'upload' : 'schedule' }}
             </mat-icon>
             <div class="item-text">
-              <strong>{{ op.label }}</strong>
+              <strong>{{ label(op) }}</strong>
               <span>{{ verb(op) }} · {{ age(op) }}</span>
             </div>
           </li>
