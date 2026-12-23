@@ -4,6 +4,8 @@ import { ToastComponent, ToastData, ToastKind } from './toast';
 
 export interface ToastOptions {
   readonly duration?: number;
+  readonly title?: string;
+  readonly layout?: 'stacked';
   readonly kind?: ToastKind;
 }
 
@@ -30,11 +32,15 @@ export class Toast {
     options: ToastOptions = {},
   ): MatSnackBarRef<ToastComponent> {
     const kind = options.kind ?? toastKind(message);
-    const data: ToastData = { message, action, kind };
+    const data: ToastData = { message, action, kind, title: options.title };
     return this.snackBar.openFromComponent(ToastComponent, {
       data,
       duration: options.duration ?? (kind === 'error' ? 6000 : 4000),
-      panelClass: ['pp-toast', `pp-toast-${kind}`],
+      panelClass: [
+        'pp-toast',
+        `pp-toast-${kind}`,
+        ...(options.layout === 'stacked' ? ['pp-toast-stacked'] : []),
+      ],
       politeness: kind === 'error' ? 'assertive' : 'polite',
     });
   }

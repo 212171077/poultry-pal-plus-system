@@ -316,6 +316,103 @@ a {
   }
 }
 
+// The persistent update notification needs more room than a short feedback toast.
+// Give the message room to breathe; use a compact notification on narrow phones.
+.pp-toast.pp-toast-stacked {
+  .mdc-snackbar__surface {
+    width: min(440px, calc(100vw - 32px));
+  }
+
+  .toast {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 48px;
+    grid-template-areas:
+      'badge title close'
+      'message message message'
+      'action action action';
+    gap: 8px 12px;
+    padding: 12px 16px 16px;
+  }
+
+  .toast-badge {
+    grid-area: badge;
+  }
+  .toast-text {
+    display: contents;
+  }
+  .toast-title {
+    grid-area: title;
+    font-size: 1rem;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .toast-message {
+    grid-area: message;
+    overflow-wrap: normal;
+    line-height: 1.5;
+  }
+  .toast-close {
+    grid-area: close;
+  }
+  .toast-action {
+    grid-area: action;
+    justify-self: end;
+    min-width: 120px;
+    border: 1px solid var(--pp-toast-accent);
+    border-radius: var(--pp-radius-md);
+    background: var(--pp-toast-tint);
+  }
+
+  @media (max-width: 600px) {
+    .mdc-snackbar__surface {
+      border-top-width: 1px;
+      background-color: var(--mat-sys-surface);
+    }
+
+    .toast {
+      grid-template-columns: 24px minmax(0, 1fr) auto 48px;
+      grid-template-areas:
+        'badge title title close'
+        'message message action action';
+      gap: 0 8px;
+      padding: 4px 12px 8px;
+    }
+
+    .toast-badge {
+      width: 24px;
+      height: 24px;
+      background: transparent;
+
+      svg {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    .toast-title {
+      font-size: 0.95rem;
+      color: var(--mat-sys-on-surface);
+    }
+
+    .toast-message {
+      font-size: 0.875rem;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .toast-close {
+      justify-self: end;
+    }
+
+    .toast-action {
+      min-width: 96px;
+      padding: 0 8px;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      background: transparent;
+    }
+  }
+}
+
 @keyframes pp-toast-in {
   from {
     opacity: 0;

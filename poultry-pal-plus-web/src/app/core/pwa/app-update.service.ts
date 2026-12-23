@@ -30,7 +30,12 @@ export class AppUpdateService {
       .subscribe(() => {
         this.updateState.set('available');
         this.snackBar
-          .open('A new version of Poultry Pal Plus is ready.', 'Reload', { duration: 0 })
+          .open('Save your work first.', 'Get Updates', {
+            title: 'Update available',
+            layout: 'stacked',
+            kind: 'info',
+            duration: 0,
+          })
           .onAction()
           .subscribe(() => this.document.location.reload());
       });
