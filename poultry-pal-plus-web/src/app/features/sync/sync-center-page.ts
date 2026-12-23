@@ -16,6 +16,8 @@ import { filter } from 'rxjs';
 import { ConnectivityService } from '../../core/network/connectivity.service';
 import { SyncState, SyncStatusService } from '../../core/sync/sync-status.service';
 import { APP_DB } from '../../data/db/app-db';
+import { FarmContextRepository } from '../../data/repositories/repositories';
+import { syncRecordLabel } from './sync-money';
 import { liveSignal } from '../../data/db/live-signal';
 import { OutboxOperation, SyncConflict } from '../../data/models/local';
 import { SyncEngine } from '../../data/sync/sync-engine';
@@ -85,6 +87,8 @@ const OPERATION_VERBS: Readonly<Record<OutboxOperation['operation'], string>> = 
 })
 export default class SyncCenterPage {
   private readonly db = inject(APP_DB);
+  private readonly context = inject(FarmContextRepository);
+  private readonly settings = liveSignal(() => this.context.settings());
   private readonly engine = inject(SyncEngine);
   private readonly queue = inject(SyncQueue);
   private readonly status = inject(SyncStatusService);
@@ -130,6 +134,15 @@ export default class SyncCenterPage {
     void this.loadStorageEstimate();
   }
 
+  protected label(op: OutboxOperation): string {
+    return syncRecordLabel(
+      op.entityType,
+      op.payload ?? op.baseRecord,
+      op.label,
+      this.settings()?.currency,
+    );
+  }
+
   protected verb(op: OutboxOperation): string {
     return OPERATION_VERBS[op.operation];
   }
@@ -157,7 +170,7 @@ export default class SyncCenterPage {
     this.confirmDialog
       .confirm({
         title: 'Discard this change?',
-        message: `"${op.label}" will be removed from this device and never sent. Later changes to the same record are discarded too.`,
+        message: `"${this.label(op)}" will be removed from this device and never sent. Later changes to the same record are discarded too.`,
         confirmText: 'Discard',
         destructive: true,
       })
@@ -172,7 +185,7 @@ export default class SyncCenterPage {
     }
     this.dialog
       .open<ConflictDialog, ConflictDialogData, ConflictChoice>(ConflictDialog, {
-        data: { conflict },
+        data: { conflict, currency: this.settings()?.currency },
         width: '640px',
         maxWidth: 'calc(100vw - 32px)',
       })

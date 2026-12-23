@@ -22,6 +22,7 @@ import co.za.hlaluko.dynamics.poultry.pal.utils.FarmAddresses;
 import co.za.hlaluko.dynamics.poultry.pal.utils.EggBoxSizes;
 import co.za.hlaluko.dynamics.poultry.pal.utils.EggSalePackaging;
 import co.za.hlaluko.dynamics.poultry.pal.utils.PoultryPalUtil;
+import co.za.hlaluko.dynamics.poultry.pal.utils.MoneyFormat;
 import co.za.hlaluko.dynamics.poultry.pal.utils.ValidationUtil;
 import co.za.hlaluko.dynamics.poultry.pal.utils.exception.PoultryPalException;
 import com.google.zxing.BarcodeFormat;
@@ -1113,7 +1114,7 @@ public class FarmServiceImpl implements FarmService {
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=report.pdf")
         .contentType(MediaType.APPLICATION_PDF)
-        .body(generatePdf(farmId));
+        .body(generatePdf(farmId, userId));
   }
 
   @Override
@@ -1196,7 +1197,7 @@ public class FarmServiceImpl implements FarmService {
 
     User user = userOptional.get();
 
-    byte[] pdf = generatePdf(farmId);
+    byte[] pdf = generatePdf(farmId, userId);
 
     String content =
         "<p>Dear #NAME#,</p>"
@@ -1320,7 +1321,7 @@ public class FarmServiceImpl implements FarmService {
     return settingsResponse;
   }
 
-  private byte[] generatePdf(String farmId) {
+  private byte[] generatePdf(String farmId, String userId) {
 
     Optional<Farm> farmOptional = farmRepository.findById(farmId);
 
@@ -1346,9 +1347,11 @@ public class FarmServiceImpl implements FarmService {
       context.setVariable("uniqueRefNumber", uniqueRefNumber);
       context.setVariable("barcodeBase64", generateBarcode(uniqueRefNumber));
 
+      String currency = userSettingsRepository.findByUserIdAndFarmId(userId, farmId)
+          .map(UserSettings::getCurrency).orElse(null);
       context.setVariable("totalChickens", farmResponse.getFarmReport().getTotalChickens());
-      context.setVariable("totalSales", "R" + farmResponse.getFarmReport().getTotalSales());
-      context.setVariable("totalExpenses", "R" + farmResponse.getFarmReport().getTotalExpenses());
+      context.setVariable("totalSales", MoneyFormat.format(farmResponse.getFarmReport().getTotalSales(), currency));
+      context.setVariable("totalExpenses", MoneyFormat.format(farmResponse.getFarmReport().getTotalExpenses(), currency));
       context.setVariable("totalMortalities", farmResponse.getFarmReport().getTotalMortalities());
 
       List<Map<String, Object>> coops = new ArrayList<>();
@@ -1365,9 +1368,9 @@ public class FarmServiceImpl implements FarmService {
                 coopDetails.put("age", coop.getChickenAge());
                 coopDetails.put("mortality", coop.getTotalMortality());
                 coopDetails.put("availableChickens", coop.getAvailableChickens());
-                coopDetails.put("sales", "R" + coop.getSales());
-                coopDetails.put("profit", "R" + coop.getProfit());
-                coopDetails.put("expenses", "R" + coop.getExpenses());
+                coopDetails.put("sales", MoneyFormat.format(coop.getSales(), currency));
+                coopDetails.put("profit", MoneyFormat.format(coop.getProfit(), currency));
+                coopDetails.put("expenses", MoneyFormat.format(coop.getExpenses(), currency));
                 coops.add(coopDetails);
               });
 
@@ -1378,6 +1381,7 @@ public class FarmServiceImpl implements FarmService {
       try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
         PdfRendererBuilder builder = new PdfRendererBuilder();
         builder.useFastMode();
+        builder.useFont(() -> getClass().getResourceAsStream("/fonts/DejaVuSans-Money.ttf"), "PoultryMoney");
         builder.withHtmlContent(htmlContent, null);
         builder.toStream(outputStream);
         builder.run();

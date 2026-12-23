@@ -25,8 +25,11 @@
         <mat-error>Enter the date</mat-error>
       </mat-form-field>
 
-      <mat-form-field>
+      <mat-form-field class="currency-field" floatLabel="always">
         <mat-label>Amount</mat-label>
+        <span matTextPrefix class="currency-prefix" data-testid="currency-prefix">{{
+          currencyPrefix
+        }}</span>
         <input
           matInput
           type="number"

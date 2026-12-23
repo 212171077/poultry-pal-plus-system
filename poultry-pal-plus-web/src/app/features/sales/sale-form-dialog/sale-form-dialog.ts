@@ -24,7 +24,7 @@ import {
   SALE_PACKAGING,
 } from '../../../data/models/record-options';
 import { SaleRepository } from '../../../data/repositories/repositories';
-import { formatMoney } from '../../../shared/format/money';
+import { currencySymbol, formatMoney } from '../../../shared/format/money';
 import { RecordFormContext } from '../../../shared/records/record-page';
 
 export interface SaleFormData extends RecordFormContext {
@@ -125,6 +125,8 @@ export class SaleFormDialog {
     const unit = this.unit();
     return unit ? `Number of ${unit}s sold` : 'Quantity sold';
   });
+
+  protected readonly currencyPrefix = currencySymbol(this.data.currency);
 
   protected readonly priceLabel = computed(() => {
     if (!this.sellsEggs()) return 'Price per chicken';

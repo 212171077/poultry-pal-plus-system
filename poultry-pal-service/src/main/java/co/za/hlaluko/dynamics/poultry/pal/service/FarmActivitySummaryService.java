@@ -9,10 +9,13 @@ import co.za.hlaluko.dynamics.poultry.pal.model.dto.Expense;
 import co.za.hlaluko.dynamics.poultry.pal.model.dto.EggPackagingRecord;
 import co.za.hlaluko.dynamics.poultry.pal.model.entity.Farm;
 import co.za.hlaluko.dynamics.poultry.pal.model.entity.User;
+import co.za.hlaluko.dynamics.poultry.pal.model.entity.UserSettings;
 import co.za.hlaluko.dynamics.poultry.pal.repository.FarmRepository;
 import co.za.hlaluko.dynamics.poultry.pal.repository.UserRepository;
+import co.za.hlaluko.dynamics.poultry.pal.repository.UserSettingsRepository;
 import co.za.hlaluko.dynamics.poultry.pal.utils.ConstantUtil;
 import co.za.hlaluko.dynamics.poultry.pal.utils.EggBoxSizes;
+import co.za.hlaluko.dynamics.poultry.pal.utils.MoneyFormat;
 import lombok.AllArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -27,6 +30,7 @@ public class FarmActivitySummaryService {
     private final FarmRepository farmRepository;
     private final EmailSender emailSender;
     private final UserRepository userRepository;
+    private final UserSettingsRepository userSettingsRepository;
 
     private static final String LI_END = "</li>";
     private static final String RECORDED_BY = "<br><em>Recorded by: ";
@@ -41,8 +45,11 @@ public class FarmActivitySummaryService {
             Map<String, List<Object>> coopActivities = aggregateActivitiesForFarm(farm, today);
             if (coopActivities.isEmpty()) continue;
 
-            String emailContent = buildSummaryEmail(farm, coopActivities, today);
             User farmOwner = userRepository.findByFarmIdAndFarmOwner(farm.getId(),true);
+            if (farmOwner == null) continue;
+            String currency = userSettingsRepository.findByUserIdAndFarmId(farmOwner.getId(), farm.getId())
+                .map(UserSettings::getCurrency).orElse(null);
+            String emailContent = buildSummaryEmail(farm, coopActivities, today, currency);
             List<String> toEmails = new ArrayList<>();
             toEmails.add(farmOwner.getEmail());
 
@@ -122,15 +129,15 @@ public class FarmActivitySummaryService {
         return eggRecordsForDay;
     }
 
-    private String buildSummaryEmail(Farm farm, Map<String, List<Object>> coopActivities, Date date) {
+    private String buildSummaryEmail(Farm farm, Map<String, List<Object>> coopActivities, Date date, String currency) {
         StringBuilder sb = new StringBuilder();
         sb.append("<p>Hello, <strong>").append(farm.getFarmName()).append("</strong>!</p>");
         sb.append("<p>Activities for <strong>").append(formatDate(date)).append("</strong></p><hr>");
 
         SummaryTotals totals = calculateSummaryTotals(coopActivities);
         sb.append("<p><strong>Summary:</strong></p><ul>");
-        sb.append("<li>Sales: R").append(String.format("%.2f", totals.salesTotal)).append(LI_END);
-        sb.append("<li>Expenses: R").append(String.format("%.2f", totals.expenseTotal)).append(LI_END);
+        sb.append("<li>Sales: ").append(MoneyFormat.format(totals.salesTotal, currency)).append(LI_END);
+        sb.append("<li>Expenses: ").append(MoneyFormat.format(totals.expenseTotal, currency)).append(LI_END);
         sb.append("<li>Mortalities: ").append(totals.mortalityCount).append(LI_END);
         sb.append("<li>Eggs Packaged: ").append(totals.eggCount).append(LI_END);
         sb.append("</ul><hr>");
@@ -138,7 +145,7 @@ public class FarmActivitySummaryService {
         for (Map.Entry<String, List<Object>> entry : coopActivities.entrySet()) {
             sb.append("<p><u>Coop: ").append(entry.getKey()).append("</u></p><ul>");
             for (Object activity : entry.getValue()) {
-                sb.append("<li>").append(formatActivityDetail(activity)).append(LI_END);
+                sb.append("<li>").append(formatActivityDetail(activity, currency)).append(LI_END);
             }
             sb.append("</ul>");
         }
@@ -202,10 +209,10 @@ public class FarmActivitySummaryService {
         return total;
     }
 
-    private String formatActivityDetail(Object activity) {
+    private String formatActivityDetail(Object activity, String currency) {
         StringBuilder sb = new StringBuilder();
         switch (activity) {
-            case Sale sale -> sb.append("<strong>Sale:</strong> Amount: R").append(String.format("%.2f", sale.getTotalSaleAmount()))
+            case Sale sale -> sb.append("<strong>Sale:</strong> Amount: ").append(MoneyFormat.format(sale.getTotalSaleAmount(), currency))
                 .append(", Info: ").append(sale.getAdditionalInfo())
                 .append(", Eggs: ").append(sale.getQuantitySold()).append(" x ").append(sale.getEggPackaging())
                 .append(" (").append(sale.getEggSize()).append(")")
@@ -214,7 +221,7 @@ public class FarmActivitySummaryService {
                 .append(", Payment Status: ").append(sale.getPaymentStatus())
                 .append(RECORDED_BY).append(sale.getRecordedBy())
                 .append(" at ").append(formatDateTime(sale.getSaleDate())).append(EM_END);
-            case Expense expense -> sb.append("<strong>Expense:</strong> Amount: R").append(String.format("%.2f", expense.getAmount()))
+            case Expense expense -> sb.append("<strong>Expense:</strong> Amount: ").append(MoneyFormat.format(expense.getAmount(), currency))
                 .append(", Type: ").append(expense.getExpenseType())
                 .append(", Info: ").append(expense.getAdditionalInfo())
                 .append(RECORDED_BY).append(expense.getRecordedBy())

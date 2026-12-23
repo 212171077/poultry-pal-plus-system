@@ -16,6 +16,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
 import { Toast } from '../../shared/ui/toast/toast.service';
+import { CURRENCIES, DEFAULT_CURRENCY, currencyCode } from '../../shared/format/money';
 import { SwUpdate } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -34,8 +35,6 @@ import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { AddressCard } from './address-card';
 import { AddressDialog, AddressDialogData } from './address-dialog/address-dialog';
 import { FarmDetailsUpdate, FarmSettingsApi, ProfileUpdate } from './farm-settings-api';
-
-const CURRENCIES = ['ZAR', 'BWP', 'KES', 'NGN', 'TZS', 'UGX', 'USD', 'EUR', 'GBP'] as const;
 
 @Component({
   selector: 'app-settings-page',
@@ -114,7 +113,7 @@ export default class SettingsPage {
     farmName: ['', Validators.required],
   });
   protected readonly currencyForm = this.fb.nonNullable.group({
-    currency: ['ZAR', Validators.required],
+    currency: [DEFAULT_CURRENCY, Validators.required],
   });
 
   private currentFarm: LocalFarm | undefined;
@@ -154,7 +153,7 @@ export default class SettingsPage {
       if (!settings) return;
       this.currentSettings = settings;
       if (!this.currencyForm.dirty) {
-        this.currencyForm.patchValue({ currency: settings.currency || 'ZAR' });
+        this.currencyForm.patchValue({ currency: currencyCode(settings.currency) });
       }
     });
   }
@@ -285,7 +284,7 @@ export default class SettingsPage {
         farmId: user.farmId,
         currency: this.currencyForm.controls.currency.value,
       };
-      const savedSettings = await this.api.updateCurrency(settings.currency ?? 'ZAR');
+      const savedSettings = await this.api.updateCurrency(settings.currency ?? DEFAULT_CURRENCY);
       const updatedSettings: LocalSettings = { ...settings, ...savedSettings };
       await this.db.settings.put(updatedSettings);
       this.currentSettings = updatedSettings;

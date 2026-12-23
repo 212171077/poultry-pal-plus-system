@@ -209,6 +209,24 @@ a {
   outline-offset: -3px;
 }
 
+// In filled currency fields, anchor the always-floating label to the full field content
+// rather than to the input infix after the text prefix. This keeps its inset identical
+// to that of unprefixed fields, independent of the width of the selected symbol.
+.currency-field .mdc-text-field--filled {
+  .mat-mdc-form-field-flex {
+    position: relative;
+  }
+
+  .mat-mdc-form-field-infix {
+    position: static;
+  }
+
+  .mat-mdc-form-field-infix .mat-mdc-floating-label {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+}
+
 // Toast notifications: a rounded card with a tinted icon badge, title, message and actions.
 .pp-toast {
   --mdc-snackbar-container-color: var(--mat-sys-surface-container-high);

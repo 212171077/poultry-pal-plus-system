@@ -6,6 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../../../core/http/api-error';
 import { ConnectivityService } from '../../../core/network/connectivity.service';
+import { liveSignal } from '../../../data/db/live-signal';
 import { FarmContextRepository } from '../../../data/repositories/repositories';
 import { formatMoney } from '../../../shared/format/money';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
@@ -35,7 +36,7 @@ export default class ArchivePage {
   protected readonly batches = signal<readonly ArchivedBatch[] | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  private currency: string | null | undefined;
+  private readonly settings = liveSignal(() => this.context.settings());
 
   constructor() {
     void this.load();
@@ -49,7 +50,6 @@ export default class ArchivePage {
     this.loading.set(true);
     this.error.set(null);
     try {
-      this.currency = (await this.context.settings())?.currency;
       this.batches.set(await this.api.archivedBatches());
     } catch (error) {
       this.error.set(
@@ -61,7 +61,7 @@ export default class ArchivePage {
   }
 
   protected money(amount: number): string {
-    return formatMoney(amount, this.currency);
+    return formatMoney(amount, this.settings()?.currency);
   }
 
   protected profit(batch: ArchivedBatch): number {

@@ -123,11 +123,14 @@ export default class ExpensesPage {
       this.snackBar.open(message, 'OK', { duration: 5000 });
       return;
     }
-    const user = await this.context.currentUser();
+    const [user, settings] = await Promise.all([
+      this.context.currentUser(),
+      this.context.settings(),
+    ]);
     const recordedBy = user ? [user.name, user.surname].filter(Boolean).join(' ') : null;
     this.dialog
       .open<ExpenseFormDialog, ExpenseFormData, LocalExpense>(ExpenseFormDialog, {
-        data: { coops, expense, recordedBy },
+        data: { coops, expense, recordedBy, currency: settings?.currency },
         autoFocus: 'first-tabbable',
         maxWidth: '95vw',
       })

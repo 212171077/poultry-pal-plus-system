@@ -15,6 +15,10 @@ mat-form-field {
   width: 100%;
 }
 
+.currency-prefix {
+  margin-inline-end: 4px;
+}
+
 .error {
   margin: 0;
   padding: var(--pp-space-sm) var(--pp-space-md);

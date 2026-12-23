@@ -97,9 +97,10 @@ export default class SalesPage extends RecordListPage<LocalSale> {
   protected async openForm(sale?: LocalSale, coopId?: string | null): Promise<void> {
     const context = await this.formContext(coopId);
     if (!context) return;
+    const currency = (await this.context.settings())?.currency;
     this.dialog
       .open<SaleFormDialog, SaleFormData, LocalSale>(SaleFormDialog, {
-        data: { ...context, sale, currency: this.settings()?.currency },
+        data: { ...context, sale, currency },
         autoFocus: 'first-tabbable',
         maxWidth: '95vw',
       })

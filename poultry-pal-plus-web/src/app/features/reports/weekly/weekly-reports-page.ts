@@ -21,7 +21,7 @@ import {
   scopeReport,
   weekLabel,
 } from '../../../data/models/weekly-report';
-import { formatMoney } from '../../../shared/format/money';
+import { DEFAULT_CURRENCY, formatMoney } from '../../../shared/format/money';
 import { DateField } from '../../../shared/ui/date-field/date-field';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { WeeklyCardModel, WeeklyReportCard } from './weekly-report-card';
@@ -63,7 +63,7 @@ export default class WeeklyReportsPage {
   private page = 0;
   private readonly reports = signal<readonly WeeklyReport[]>([]);
   private readonly settings = liveSignal(() => this.context.settings());
-  protected readonly currency = computed(() => this.settings()?.currency || 'R');
+  protected readonly currency = computed(() => this.settings()?.currency || DEFAULT_CURRENCY);
   protected readonly loaded = signal(false);
   protected readonly customWeek = computed(
     () =>

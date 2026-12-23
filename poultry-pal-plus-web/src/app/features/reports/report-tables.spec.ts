@@ -24,3 +24,19 @@ describe('egg production exports', () => {
     expect(table.rows[1].slice(3)).toEqual(['Loose eggs', 0, 7]);
   });
 });
+
+describe('monetary export columns', () => {
+  it('labels currency but keeps amounts as numeric cells for calculations', () => {
+    const tables = reportTables(
+      { coops: [], sales: [], expenses: [], mortalities: [], eggRecords: [] },
+      [],
+      { from: new Date('2026-12-22'), to: new Date('2026-12-24') },
+      'GBP',
+    );
+    expect(tables[0].headers).toContain('Sales (GBP)');
+    expect(tables[1].headers).toContain('Price per unit (GBP)');
+    expect(tables[2].headers).toContain('Amount (GBP)');
+    expect(tables[0].money).toEqual({ currency: 'GBP', columns: [3, 4, 5] });
+    expect(tables[3].money).toBeUndefined();
+  });
+});

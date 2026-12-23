@@ -1,9 +1,12 @@
+import { currencySymbol } from '../format/money';
+
 export type CellValue = string | number | null | undefined;
 
 export interface ExportTable {
   readonly name: string;
   readonly headers: readonly string[];
   readonly rows: readonly (readonly CellValue[])[];
+  readonly money?: { readonly currency: string; readonly columns: readonly number[] };
 }
 
 /** RFC 4180 CSV. A leading BOM lets Excel read UTF-8, and cells that start with a formula character are neutralised. */
@@ -30,15 +33,20 @@ const escapeXml = (text: string): string =>
 
 /** Excel 2003 XML workbook (opens in Excel and LibreOffice) with one worksheet per table. */
 export function toExcelXml(tables: readonly ExportTable[]): string {
-  const cell = (value: CellValue): string => {
+  const cell = (value: CellValue, moneyStyle?: string): string => {
     if (value === null || value === undefined || value === '') return '<Cell/>';
     if (typeof value === 'number' && Number.isFinite(value)) {
-      return `<Cell><Data ss:Type="Number">${value}</Data></Cell>`;
+      return `<Cell${moneyStyle ? ` ss:StyleID="${moneyStyle}"` : ''}><Data ss:Type="Number">${value}</Data></Cell>`;
     }
     return `<Cell><Data ss:Type="String">${escapeXml(String(value))}</Data></Cell>`;
   };
-  const row = (values: readonly CellValue[], style = ''): string =>
-    `<Row${style}>${values.map(cell).join('')}</Row>`;
+  const row = (
+    values: readonly CellValue[],
+    style = '',
+    money?: ExportTable['money'],
+    id?: string,
+  ): string =>
+    `<Row${style}>${values.map((value, index) => cell(value, money?.columns.includes(index) ? id : undefined)).join('')}</Row>`;
   const used = new Set<string>();
   const sheets = tables.map((table, index) => {
     // Worksheet names: max 31 chars, no : \ / ? * [ ], unique.
@@ -52,16 +60,26 @@ export function toExcelXml(tables: readonly ExportTable[]): string {
     return (
       `<Worksheet ss:Name="${escapeXml(name)}"><Table>` +
       row(table.headers, ' ss:StyleID="header"') +
-      table.rows.map((values) => row(values)).join('') +
+      table.rows.map((values) => row(values, '', table.money, `money${index}`)).join('') +
       '</Table></Worksheet>'
     );
   });
+  const moneyStyles = tables
+    .map((table, index) => {
+      if (!table.money) return '';
+      const symbol = currencySymbol(table.money.currency);
+      const numberFormat = `"${symbol}"#,##0.00;-"${symbol}"#,##0.00`;
+      return `<Style ss:ID="money${index}"><NumberFormat ss:Format="${escapeXml(numberFormat)}"/></Style>`;
+    })
+    .join('');
   return (
     '<?xml version="1.0" encoding="UTF-8"?>' +
     '<?mso-application progid="Excel.Sheet"?>' +
     '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
     'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
-    '<Styles><Style ss:ID="header"><Font ss:Bold="1"/></Style></Styles>' +
+    '<Styles><Style ss:ID="header"><Font ss:Bold="1"/></Style>' +
+    moneyStyles +
+    '</Styles>' +
     sheets.join('') +
     '</Workbook>'
   );
