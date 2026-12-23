@@ -15,6 +15,7 @@ import {
   DEFAULT_BOX_SIZE,
   DEFAULT_EGG_SIZE,
   EGG_SIZES,
+  isLooseEggs,
 } from '../../../data/models/record-options';
 import { EGG_BOX_SIZES, EggRecordRepository } from '../../../data/repositories/repositories';
 import { RecordFormContext } from '../../../shared/records/record-page';
@@ -23,7 +24,7 @@ export interface EggFormData extends RecordFormContext {
   readonly record?: LocalEggRecord;
 }
 
-/** Log packaged eggs for a layer coop; the egg count is worked out from the boxes. */
+/** Log boxed or loose eggs for a layer coop; the egg count is worked out from the packaging unit. */
 @Component({
   selector: 'app-egg-form-dialog',
   providers: [provideNativeDateAdapter()],
@@ -72,13 +73,13 @@ export class EggFormDialog {
     ],
     eggSize: [this.record?.eggSize ?? DEFAULT_EGG_SIZE, Validators.required],
     boxSize: [
-      BOX_SIZES.find((b) => b.value.toLowerCase() === this.record?.boxSize.toLowerCase())?.value ??
-        DEFAULT_BOX_SIZE,
+      BOX_SIZES.find((b) => b.value.toLowerCase() === this.record?.boxSize.trim().toLowerCase())
+        ?.value ?? DEFAULT_BOX_SIZE,
       Validators.required,
     ],
     numberOfBoxes: [
       this.record?.numberOfBoxes ?? (null as number | null),
-      [Validators.required, Validators.min(1)],
+      [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)],
     ],
     additionalInfo: [this.record?.additionalInfo ?? '', Validators.maxLength(500)],
   });
@@ -86,6 +87,8 @@ export class EggFormDialog {
   private readonly value = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
+
+  protected readonly loose = computed(() => isLooseEggs(this.value().boxSize));
 
   protected readonly totalEggs = computed(() => {
     const { boxSize, numberOfBoxes } = this.value();

@@ -324,6 +324,37 @@ test.describe('expenses', () => {
 });
 
 test.describe('eggs', () => {
+  test('logs loose eggs with the exact total on the real backend', async ({
+    freshFarm,
+    farmApi,
+    signInAs,
+    page,
+    shot,
+  }) => {
+    const { farm, api, layers } = await farmWithCoops(freshFarm, farmApi);
+    await signInAs(farm.owner, '/eggs');
+    await page.getByRole('button', { name: 'Log eggs' }).click();
+    const form = dialog(page, 'Log egg packaging');
+    const note = marker('Loose eggs');
+    await choose(page, form, 'Packaging', 'Loose eggs');
+    await form.getByLabel('Number of eggs', { exact: true }).fill('7');
+    await expect(form.getByTestId('egg-total')).toHaveText('7');
+    await form.getByLabel('Notes').fill(note);
+    await shot(page, 'eggs', 'loose-eggs');
+    await form.getByRole('button', { name: 'Save record' }).click();
+    await expect(form).toBeHidden();
+    const record = await api.eventually(
+      (s) => s.eggPackagingRecords.find((e) => e['additionalInfo'] === note),
+      'loose egg record',
+    );
+    expect(record).toMatchObject({
+      coopId: layers,
+      boxSize: 'Loose eggs',
+      numberOfBoxes: 7,
+      totalEggs: 7,
+    });
+  });
+
   test('seeded egg packaging is listed', async ({ seededFarm, signInAs, page, shot }) => {
     await signInAs(seededFarm.owner, '/eggs');
     await expect(page.getByRole('heading', { name: 'Egg production', level: 1 })).toBeVisible();

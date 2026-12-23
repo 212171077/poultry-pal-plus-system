@@ -109,6 +109,66 @@ test('losses and eggs recorded from a coop card update the flock', async ({ page
     .toMatchObject({ numberOfDeaths: 30 });
 });
 
+test('logs loose eggs offline and keeps box counts separate', async ({
+  page,
+  context,
+}, testInfo) => {
+  await page.goto('/sync');
+  await waitForServiceWorker(page);
+  await expect(page.getByRole('heading', { name: 'Everything is synced' })).toBeVisible();
+  await context.setOffline(true);
+  await page.goto('/eggs?action=new&coop=coop-1');
+  const form = page.getByRole('dialog', { name: 'Log egg packaging' });
+  // Existing box workflow is unchanged.
+  await form.getByLabel('Number of boxes').fill('4');
+  await expect(form.getByTestId('egg-total')).toHaveText('120');
+  await form.getByLabel('Notes').fill('Boxed eggs');
+  await form.getByRole('button', { name: 'Save record' }).click();
+  await expect(form).toBeHidden();
+  await page.getByRole('button', { name: 'Log eggs' }).click();
+  await form.getByRole('combobox', { name: 'Packaging' }).click();
+  await page.getByRole('option', { name: 'Loose eggs', exact: true }).click();
+  await expect(form.getByLabel('Number of boxes')).toHaveCount(0);
+  const quantity = form.getByLabel('Number of eggs', { exact: true });
+  await quantity.fill('7.5');
+  await form.getByRole('button', { name: 'Save record' }).click();
+  await expect(form.getByText('Enter a whole number')).toBeVisible();
+  await quantity.fill('7');
+  await expect(form.getByTestId('egg-total')).toHaveText('7');
+  await form.getByLabel('Notes').fill('Loose egg count');
+  await form.screenshot({ path: testInfo.outputPath('loose-eggs-form.png') });
+  await form.getByRole('button', { name: 'Save record' }).click();
+  await expect(form).toBeHidden();
+
+  const loose = page.getByTestId('egg-row').filter({ hasText: 'Loose eggs' });
+  await expect(loose).toContainText('7 eggs');
+  await expect(loose).toContainText('Waiting to sync');
+  await expect(
+    page.locator('app-kpi-card').filter({ hasText: 'Eggs today' }).locator('.value'),
+  ).toHaveText('127');
+  await expect(
+    page.locator('app-kpi-card').filter({ hasText: 'Boxes, last 7 days' }).locator('.value'),
+  ).toHaveText('4');
+  await page.screenshot({ path: testInfo.outputPath('loose-eggs-list.png') });
+
+  await context.setOffline(false);
+  await expect(loose).toContainText('Synced', { timeout: 20_000 });
+  const [saved] = await mockRecords(page, 'EGG_PACKAGING', 'Loose egg count');
+  expect(saved).toMatchObject({ boxSize: 'Loose eggs', numberOfBoxes: 7, totalEggs: 7 });
+  await loose.getByRole('button', { name: /More actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit egg packaging' });
+  await expect(edit.getByRole('combobox', { name: 'Packaging' })).toContainText('Loose eggs');
+  await expect(edit.getByLabel('Number of eggs', { exact: true })).toHaveValue('7');
+  await edit.getByLabel('Number of eggs', { exact: true }).fill('9');
+  await expect(edit.getByTestId('egg-total')).toHaveText('9');
+  await edit.getByRole('button', { name: 'Save changes' }).click();
+  await expect(loose).toContainText('9 eggs');
+  await expect
+    .poll(async () => (await mockRecords(page, 'EGG_PACKAGING', 'Loose egg count'))[0])
+    .toMatchObject({ boxSize: 'Loose eggs', numberOfBoxes: 9, totalEggs: 9 });
+});
+
 test('heat stress is selectable and syncs as a mortality reason', async ({ page }) => {
   const reason = 'Heat Wave / Heat Stress';
   await page.goto('/mortality?action=new&coop=coop-1');

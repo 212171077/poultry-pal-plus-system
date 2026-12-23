@@ -22,7 +22,7 @@
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Box size</mat-label>
+        <mat-label>Packaging</mat-label>
         <mat-select formControlName="boxSize">
           @for (size of boxSizes; track size.value) {
             <mat-option [value]="size.value">{{ size.value }}</mat-option>
@@ -33,7 +33,7 @@
 
     <div class="row">
       <mat-form-field>
-        <mat-label>Number of boxes</mat-label>
+        <mat-label>{{ loose() ? 'Number of eggs' : 'Number of boxes' }}</mat-label>
         <input
           matInput
           type="number"
@@ -42,11 +42,15 @@
           step="1"
           formControlName="numberOfBoxes"
         />
-        <mat-error>Enter a number greater than 0</mat-error>
+        @if (form.controls.numberOfBoxes.hasError('pattern')) {
+          <mat-error>Enter a whole number</mat-error>
+        } @else {
+          <mat-error>Enter a number greater than 0</mat-error>
+        }
       </mat-form-field>
 
       <mat-form-field>
-        <mat-label>Date packed</mat-label>
+        <mat-label>{{ loose() ? 'Date recorded' : 'Date packed' }}</mat-label>
         <input
           matInput
           [matDatepicker]="createdDatePicker"

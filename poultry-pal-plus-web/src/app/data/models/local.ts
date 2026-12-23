@@ -88,6 +88,7 @@ export interface LocalEggRecord extends CoopChild {
   readonly createdDate: string;
   readonly eggSize?: string | null;
   readonly boxSize: string;
+  /** Box count, or individual egg count when boxSize is Loose eggs. */
   readonly numberOfBoxes: number;
   readonly totalEggs?: number | null;
   readonly additionalInfo?: string | null;

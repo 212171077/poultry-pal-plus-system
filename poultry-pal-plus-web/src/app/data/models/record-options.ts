@@ -29,8 +29,16 @@ export const EGG_SIZES: readonly string[] = [
 
 export const DEFAULT_EGG_SIZE = 'Large';
 
-/** Box sizes as the backend accepts them (`EggBoxSizes.java`, case-insensitive). */
+/** Loose eggs share the existing packaging record format, with one egg per unit. */
+export const LOOSE_EGGS = 'Loose eggs';
+
+export function isLooseEggs(boxSize: string | null | undefined): boolean {
+  return boxSize?.trim().toLowerCase() === LOOSE_EGGS.toLowerCase();
+}
+
+/** Packaging units as the backend accepts them (`EggBoxSizes.java`, case-insensitive). */
 export const BOX_SIZES: readonly { readonly value: string; readonly eggs: number }[] = [
+  { value: LOOSE_EGGS, eggs: 1 },
   { value: '6 Eggs Box', eggs: 6 },
   { value: '12 Eggs Box', eggs: 12 },
   { value: '18 Eggs Box', eggs: 18 },
